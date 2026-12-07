@@ -4,7 +4,7 @@ A first-person virtual showroom for the 1,058 sq ft, 3+1-room, two-bathroom Type
 
 ## Local preview
 
-From this folder, start a static server and open **http://127.0.0.1:8000/floorplan-1058/**.
+From this folder, start a static server and open **http://127.0.0.1:8000/arra/floorplan-1058/**.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -42,7 +42,7 @@ The direct-entry tour was checked in desktop Chrome and Chrome's mobile portrait
 <details>
 <summary>Image prompts</summary>
 
-Material textures were created with built-in ImageGen. Character portraits were removed from the tour.
+Material textures were created with built-in ImageGen. The showroom uses a first-person view without a character model.
 
 - **Timber.** Square seamless PBR albedo texture of warm natural smoked oak, refined medium honey taupe, very subtle fine straight wood grain running vertically across the whole swatch. Close orthographic scan, unbroken single wood surface, perfectly even diffuse illumination. Edges wrap seamlessly on both axes. No border, seams, objects, lettering, strong knots, shadows, or specular highlights.
 - **Stone.** Square seamless PBR albedo texture of pale warm ivory limestone with subtle fine travertine mottling, cream and sand undertones, honed matte finish. Flat orthographic material scan, perfectly diffuse neutral even illumination. Edges wrap seamlessly on both axes. Single slab, no grout, border, cracks, highlights, text, or objects.
