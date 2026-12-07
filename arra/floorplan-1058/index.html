@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#192820">
+  <meta name="description" content="Walk through ARRA Residences Type C1, a 1,058 sq ft virtual showroom in Ara Damansara.">
+  <title>Type C1 virtual showroom · ARRA Residences</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./showroom.css">
+  <script type="importmap">
+    {"imports":{"three":"./assets/vendor/three.module.min.js"}}
+  </script>
+</head>
+<body>
+  <main id="tour" aria-label="Type C1 virtual showroom">
+    <div id="view" tabindex="0" aria-label="3D view. Use W A S D to walk and drag to look."></div>
+    <p id="loading" class="loading" role="status">Opening Type C1 showroom…</p>
+    <noscript><p class="loading"><a href="./arra-residences-type-c1-1058-sqft.webp">Open the original Type C1 floor plan</a></p></noscript>
+    <div id="hud" hidden>
+      <header class="tour-bar">
+        <div class="property-card">
+          <div class="brand"><span>ARRA</span><small>RESIDENCES</small></div>
+          <div class="property-meta">
+            <span>Type C1 virtual showroom</span>
+            <small>1,058 sq ft · 3+1 rooms · 2 baths</small>
+          </div>
+        </div>
+        <div class="tour-location" role="status"><i aria-hidden="true"></i><span id="room-name">Entrance</span></div>
+        <nav class="quick-view" aria-label="Quick view">
+          <span>Quick view</span>
+          <div id="quick-rooms"></div>
+        </nav>
+      </header>
+
+      <div class="tour-actions">
+        <button type="button" id="lock-look" class="tour-button desktop" aria-pressed="false">Mouse look</button>
+      </div>
+
+      <aside id="map-panel" aria-label="Floor plan">
+        <div class="map-heading">
+          <button type="button" id="toggle-map" class="tour-button" aria-controls="map" aria-expanded="false">
+            Floor plan <span aria-hidden="true"></span>
+          </button>
+          <button type="button" id="reset" class="tour-button" aria-label="Reset to entrance" title="Reset to entrance">↶</button>
+        </div>
+        <div id="map" aria-label="Room navigation">
+          <canvas id="map-drawing" aria-hidden="true"></canvas>
+          <span id="map-marker" aria-hidden="true"></span>
+        </div>
+        <div class="map-footer"><a href="./arra-residences-type-c1-1058-sqft.webp" data-original>Original plan ↗</a></div>
+      </aside>
+
+      <div class="controls desktop">
+        <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Walk</span>
+        <span class="control-dot" aria-hidden="true"></span><span id="look-help">Drag to look</span>
+      </div>
+      <div id="joystick" aria-hidden="true"><span></span></div>
+      <p class="touch-help" aria-hidden="true">Drag to look</p>
+    </div>
+  </main>
+
+  <dialog id="original-plan" aria-labelledby="original-title">
+    <header><h2 id="original-title">Type C1 floor plan</h2><form method="dialog"><button aria-label="Close original floor plan">×</button></form></header>
+    <p id="fallback-message" hidden>The 3D showroom could not load. You can explore the original floor plan below.</p>
+    <img src="./arra-residences-type-c1-1058-sqft.webp" width="1920" height="1080" alt="Original Type C1 floor plan showing the 9.00 by 12.15 metre stepped apartment, furniture, and tower positions.">
+    <div class="plan-sources">
+      <a href="./arra-residences-type-c1-1058-sqft.webp" target="_blank" rel="noopener">Open full-size floor plan ↗</a>
+      <a href="https://kyrosmaison.com/projects/arra-residences/#show-unit" target="_blank" rel="noopener">Showroom reference photos · Kýros Maison ↗</a>
+    </div>
+  </dialog>
+  <script>
+    const plan=document.querySelector('#original-plan');
+    document.querySelectorAll('[data-original]').forEach(link=>link.addEventListener('click',event=>{
+      if (!plan.showModal) return;
+      event.preventDefault();
+      if(document.pointerLockElement) document.exitPointerLock();
+      plan.showModal();
+    }));
+    plan.addEventListener('click',event=>{if(event.target===plan) plan.close();});
+    window.showPlanFallback=()=>{
+      document.querySelector('#hud').hidden=true;
+      const status=document.querySelector('#loading');
+      status.innerHTML='<a href="./arra-residences-type-c1-1058-sqft.webp">Open the original floor plan</a>';
+      status.hidden=false;
+      status.firstElementChild.addEventListener('click',event=>{
+        if(plan.showModal) {event.preventDefault();plan.showModal();}
+      });
+      document.querySelector('#fallback-message').hidden=false;
+      if (!plan.open && plan.showModal) plan.showModal();
+    };
+    import('./showroom.mjs').catch(error=>{
+      console.error(error);
+      window.showPlanFallback();
+    });
+  </script>
+</body>
+</html>
