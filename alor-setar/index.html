@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf6ed">
+  <title>Pakat Mai Alor Setar · Ah Cheng Laksa</title>
+  <link rel="icon" href="asset/logo.png" type="image/png">
+  <link rel="preload" href="asset/postcard-icons.png" as="image">
+  <link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+  <main id="game" aria-label="Pakat Mai Alor Setar photo walk">
+    <canvas id="world" aria-label="3D view of Alor Setar’s streets and landmarks"></canvas>
+    <header class="masthead">
+      <div class="brand">
+        <img class="brand-seal" src="asset/logo.png" alt="Ah Cheng Laksa" width="768" height="768">
+        <h1>Pakat Mai <span>Alor Setar</span></h1>
+      </div>
+      <div class="top-actions">
+        <button id="campaign-toggle" class="quiet" type="button" aria-label="About the campaign">About</button>
+        <button id="passport-toggle" class="quiet" type="button"><span class="passport-icon" aria-hidden="true">✦</span> Passport <strong id="count">0/5</strong></button>
+      </div>
+    </header>
+
+    <section class="mission" aria-labelledby="mission-name">
+      <span class="photo-spot-icon" aria-hidden="true">✦</span>
+      <div class="mission-copy">
+        <p id="mission-label">Nearby landmark</p>
+        <h2 id="mission-name">Menara Alor Setar</h2>
+        <p id="mission-detail">Find the gold marker by the entrance</p>
+      </div>
+      <div class="mission-actions">
+        <button id="guide" type="button" class="quiet" aria-label="Guide me there">Ride there</button>
+        <button id="open-camera" type="button" class="quiet" hidden>Open camera</button>
+      </div>
+    </section>
+
+    <section id="camera-controls" class="camera-controls" aria-label="Postcard camera" hidden>
+      <div class="viewfinder">
+        <img id="postcard-preview" alt="" width="1600" height="1000" hidden>
+        <p id="preview-status" role="status"></p>
+      </div>
+      <div id="postcard-choice" class="postcard-choice" role="group" aria-label="Choose a postcard"></div>
+      <div class="camera-actions">
+        <p id="selected-postcard" aria-live="polite"></p>
+        <button id="shutter" class="primary" type="button"><span class="camera-icon" aria-hidden="true"></span> Take Photo</button>
+        <button id="close-camera" class="quiet" type="button" aria-label="Close camera">×</button>
+      </div>
+    </section>
+    <div id="flash" aria-hidden="true"></div>
+
+    <section class="map" aria-label="North-up minimap">
+      <div class="map-head"><span>City map</span><span class="north" aria-label="North">▲ N</span></div>
+      <div id="map-face">
+        <canvas id="mini" aria-hidden="true"></canvas>
+        <div id="pins"></div>
+      </div>
+      <div class="map-foot"><span>Tap a pin to ride</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+    </section>
+
+    <div class="lower-controls">
+      <p id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span>Move · Drag to look</span> / <kbd>Q</kbd><kbd>E</kbd></p>
+    </div>
+    <button id="character-toggle" class="quiet" type="button" aria-label="Character" aria-pressed="false">Character off</button>
+    <div id="joystick" aria-label="Drag to move" role="group"><div id="stick"></div></div>
+    <p id="notice" role="status"></p>
+
+    <div class="loading" id="loading"><img class="brand-seal" src="asset/logo.png" alt="Ah Cheng Laksa" width="768" height="768"><p>Getting the streets ready…</p></div>
+
+    <dialog id="passport" aria-labelledby="passport-title">
+      <div class="dialog-head">
+        <div><p class="eyebrow">Pakat Mai Alor Setar</p><h2 id="passport-title">My photo passport</h2></div>
+        <form method="dialog"><button class="close" aria-label="Close passport">×</button></form>
+      </div>
+      <p id="passport-status">0 of 5 chops collected</p>
+      <section id="story" aria-labelledby="story-title" hidden>
+        <div>
+          <h3 id="story-title">Your Instagram Story</h3>
+          <p id="story-status" role="status"></p>
+        </div>
+        <div class="story-actions">
+          <a id="download-story" class="primary" download="pakat-mai-alor-setar-story.png" hidden>Download PNG</a>
+          <button id="share-story" class="quiet" type="button" hidden>Share image</button>
+          <button id="retry-story" class="quiet" type="button" hidden>Try again</button>
+        </div>
+        <details id="story-preview" hidden>
+          <summary>Preview Story</summary>
+          <img id="story-image" width="1080" height="1920" alt="Pakat Mai Alor Setar Story with your five saved postcards">
+        </details>
+      </section>
+      <ol id="photos" aria-label="Landmark postcards" tabindex="0"></ol>
+    </dialog>
+
+    <dialog id="campaign" aria-labelledby="campaign-title">
+      <div class="dialog-head">
+        <div><p class="eyebrow">Ah Cheng Laksa</p><h2 id="campaign-title">Pakat Mai Alor Setar</h2></div>
+        <form method="dialog"><button class="close" aria-label="Close campaign panel">×</button></form>
+      </div>
+      <img id="campaign-poster" src="asset/campaign-poster.jpg" alt="Pakat Mai Alor Setar campaign poster">
+      <p>Explore the Kedah capital, photograph five landmarks and fill your passport with five chops.</p>
+      <a href="https://ahchenglaksa.com.my/" target="_blank" rel="noopener">Visit Ah Cheng Laksa ↗</a>
+    </dialog>
+  </main>
+  <script src="data/postcards.js"></script>
+  <script type="module" src="app/game.js"></script>
+</body>
+</html>

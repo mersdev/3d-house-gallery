@@ -1,0 +1,362 @@
+/* UI polish applies unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
+:root {
+  color-scheme: light;
+  --paper: #faf6ed;
+  --surface: #fffdf8;
+  --wash: #efe9dd;
+  --line: #ddd3c4;
+  --ink: #29221c;
+  --muted: #65584d;
+  --accent: #a72d23;
+  --accent-dark: #852319;
+  --gutter: clamp(12px, 2.5vw, 34px);
+  --header: 84px;
+  --lift: 0 4px 16px #29221c26;
+  font: 400 14px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+body { margin: 0; background: #a7d5e3; overflow: hidden }
+h1, h2, h3, p { margin: 0 }
+button, a { -webkit-tap-highlight-color: transparent }
+button { font: inherit; cursor: pointer }
+button:focus-visible, a:focus-visible, summary:focus-visible, #photos:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+[hidden] { display: none !important }
+
+#game { height: 100dvh; min-height: 290px; position: relative; isolation: isolate; overflow: hidden }
+#world {
+  position: absolute;
+  inset: calc(var(--header) + env(safe-area-inset-top)) 0 0;
+  width: 100%;
+  height: calc(100% - var(--header) - env(safe-area-inset-top));
+  display: block;
+  touch-action: none;
+}
+.masthead {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: calc(var(--header) + env(safe-area-inset-top));
+  padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.brand, .top-actions { display: flex; align-items: center; gap: 12px }
+.brand-seal { display: block; flex: none; width: 56px; height: 56px; border-radius: 50% }
+h1 { font: 700 clamp(22px, 3.1vw, 42px)/1.05 Georgia, serif; letter-spacing: -.035em }
+h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
+.quiet, .primary, .close {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 600 13px/1.2 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+  transition: background-color .16s ease-out, border-color .16s ease-out;
+}
+.quiet:hover, .close:hover { background: var(--wash) }
+.primary, #guide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.primary:hover, #guide:hover { background: var(--accent-dark); border-color: var(--accent-dark) }
+#passport-toggle { display: inline-flex; align-items: center; gap: 8px }
+.passport-icon { display: grid; place-items: center; width: 12px; height: 15px; border: 1px solid; border-radius: 2px; font-size: 9px }
+#count { padding: 3px 6px; border-radius: 3px; background: var(--wash); color: var(--accent-dark); font-weight: 600; font-variant-numeric: tabular-nums }
+
+.mission {
+  position: absolute;
+  top: calc(var(--header) + env(safe-area-inset-top) + 6px);
+  left: var(--gutter);
+  max-width: min(calc(100% - 2 * var(--gutter)), 440px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+.mission-copy { min-width: 0 }
+.mission-copy h2 { margin: 2px 0; font: 400 clamp(19px, 2vw, 24px)/1.1 Georgia, serif }
+#mission-label, #mission-detail, .eyebrow { color: var(--muted); font-size: 12px }
+#mission-label, .eyebrow { font-weight: 500 }
+#mission-detail:empty { display: none }
+.mission-actions { display: grid; gap: 4px; flex: none }
+.mission-actions button { white-space: nowrap }
+.mission-actions #open-camera { min-height: 40px }
+.photo-spot-icon { display: none }
+.photo-mode .mission { width: 288px; gap: 12px; padding: 8px 11px }
+.photo-mode .photo-spot-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 36px;
+  border: 1px dashed var(--accent);
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--accent-dark);
+  font-size: 20px;
+}
+.photo-mode .mission-actions { display: none }
+.photo-mode .mission h2 { margin-block: 1px; font-size: clamp(18px, 2vw, 22px); font-weight: 700 }
+.photo-mode #mission-label { font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase }
+.ride-mode #guide { color: var(--ink); background: var(--surface); border-color: var(--line) }
+.ride-mode #guide:hover { background: var(--wash) }
+
+.map {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: var(--gutter);
+  width: clamp(176px, 22vw, 265px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.map-head, .map-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+}
+.map-head { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase }
+.map-head > span:first-child::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--accent) }
+.north, .map-foot { color: var(--muted) }
+.map-foot { font-size: 10px }
+.map-foot a { color: inherit; white-space: nowrap }
+#map-face { position: relative; aspect-ratio: 1.24; background: #e2e3b6 }
+#mini, #pins { position: absolute; inset: 0; width: 100%; height: 100% }
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: none;
+  color: white;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font: 600 11px system-ui, sans-serif;
+}
+.pin span { width: 20px; height: 20px; display: grid; place-items: center; background: #714330; border: 1px solid var(--surface); border-radius: 50% }
+.pin.done span { background: #32634f }
+.pin:hover span, .pin[aria-pressed=true] span { background: var(--accent) }
+
+.lower-controls { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); white-space: nowrap }
+#keys { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 11px }
+kbd { display: inline-grid; place-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; margin: 0 1px; width: 16px; height: 20px; font-size: 11px }
+#keys span { margin-left: 4px }
+#character-toggle { position: absolute; right: var(--gutter); bottom: max(20px, env(safe-area-inset-bottom)) }
+#character-toggle[aria-pressed=true] { border-color: var(--accent); color: var(--accent-dark) }
+.ride-mode #character-toggle, .photo-mode #character-toggle, .photo-mode #keys, .photo-mode #joystick { display: none }
+#joystick {
+  display: none;
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  right: var(--gutter);
+  width: 92px;
+  height: 92px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #faf6eddb;
+  touch-action: none;
+}
+#stick { position: absolute; inset: 50% auto auto 50%; margin: -20px; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); pointer-events: none }
+
+.camera-controls {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100% - 2 * var(--gutter)), 680px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 12px 40px #29221c46;
+}
+.photo-mode #world { inset: 0; height: 100%; filter: brightness(.72) }
+.photo-mode .masthead { background: linear-gradient(var(--paper), transparent); border-bottom: 0 }
+.viewfinder { position: relative; display: grid; place-items: center; aspect-ratio: 8/5; overflow: hidden; border-radius: 8px; background: var(--wash) }
+.viewfinder img { display: block; width: 100%; height: auto }
+#preview-status { padding: 12px; text-align: center; font-size: 13px }
+#preview-status:empty, #notice:empty { display: none }
+.postcard-choice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 7px }
+.postcard-choice:has(.postcard-option:nth-child(7)) { grid-template-columns: repeat(7, minmax(0, 1fr)) }
+.postcard-option {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  gap: 2px;
+  min-height: 88px;
+  padding: 6px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--surface);
+  font: 650 11px/1.1 system-ui, sans-serif;
+}
+.postcard-option:hover { background: var(--wash) }
+.postcard-option[aria-pressed=true] { background: #f8e8df; color: var(--accent-dark); border-color: var(--accent) }
+.menu-icon {
+  width: clamp(32px, 7vw, 46px);
+  aspect-ratio: 1;
+  background: url('../asset/postcard-icons.png') var(--icon-x) var(--icon-y) / 400% 300% no-repeat;
+}
+.camera-actions { display: flex; align-items: center; gap: 8px; padding: 8px 0 0 }
+#selected-postcard { flex: 1; font: 700 clamp(14px, 2.4vw, 19px)/1.15 Georgia, serif }
+#shutter { min-height: 52px; min-width: 148px; padding-inline: 20px; flex: none; white-space: nowrap; font-size: 14px }
+#close-camera, .close { font-size: 24px; min-width: 44px; padding: 0 }
+.camera-controls button:disabled { opacity: .66; cursor: wait }
+.camera-icon { width: 16px; height: 12px; border: 1.5px solid; border-radius: 3px; position: relative }
+.camera-icon::before { content: ""; position: absolute; width: 5px; height: 5px; border: 1.5px solid; border-radius: 50%; inset: 2px 0 0 4px }
+.camera-icon::after { content: ""; position: absolute; width: 6px; height: 2px; top: -3px; left: 1px; border-radius: 1px; background: currentColor }
+
+#notice {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: max(22%, 172px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift);
+  text-align: center;
+  pointer-events: none;
+}
+#flash { position: absolute; z-index: 3; inset: 0; background: var(--paper); opacity: 0; pointer-events: none; transition: opacity .16s ease-out }
+#flash.on { opacity: .3; transition: none }
+.loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--paper); padding: 24px; text-align: center; z-index: 5 }
+
+dialog {
+  width: min(576px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 16px 48px #29221c36;
+}
+dialog::backdrop { background: #29221c7d }
+#passport { width: min(1200px, calc(100% - 2 * var(--gutter))); padding: 24px 24px 16px }
+.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px }
+.dialog-head h2 { margin-top: 4px; font: 400 clamp(26px, 4vw, 46px)/1.08 Georgia, serif; letter-spacing: -.025em }
+dialog a { color: var(--accent-dark); font-weight: 500 }
+#passport-status { color: var(--muted); font-variant-numeric: tabular-nums }
+#story {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 24px;
+  align-items: center;
+  margin: 20px 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+#story h3 { font: 400 23px/1.2 Georgia, serif }
+#story-status { margin-top: 4px; color: var(--muted) }
+.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.story-actions a { text-decoration: none }
+#story-preview { grid-column: 1 / -1 }
+#story-preview summary { width: fit-content; cursor: pointer; font-size: 13px; color: var(--accent-dark) }
+#story-image { display: block; width: min(100%, 272px); height: auto; margin-top: 12px; border-radius: 8px }
+
+#photos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(156px, 1fr);
+  gap: 12px;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0 0 8px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #a88e75 transparent;
+}
+.photo { min-width: 0; overflow: hidden; scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 8px }
+.photo figure { display: grid; grid-template-rows: auto 1fr; height: 100%; margin: 0 }
+.photo figure > img, .photo-blank { display: block; width: 100%; aspect-ratio: 8/5; object-fit: contain; background: var(--wash) }
+.photo-blank { display: grid; place-items: center; color: var(--muted); font: 400 16px Georgia, serif }
+.photo figcaption { display: flex; align-items: flex-start; gap: 8px; padding: 12px; min-height: 68px; font-size: 13px; font-weight: 600; line-height: 1.25 }
+.photo figcaption small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 400 }
+.chop { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--muted); border: 1px dashed var(--line); border-radius: 50%; overflow: hidden }
+.photo.saved .chop { border: 0; background: white }
+.chop img { display: block; width: 124%; max-width: none; margin: -12% }
+#campaign-poster { max-width: 100%; max-height: 62dvh; display: block; margin: 4px auto 12px; object-fit: contain }
+#campaign p:not(.eyebrow) { margin: 12px 0 }
+
+@media (pointer: coarse), (any-pointer: coarse) {
+  #joystick { display: block }
+  #keys { display: none }
+  #character-toggle { bottom: calc(max(24px, env(safe-area-inset-bottom)) + 104px) }
+}
+@media (max-width: 870px) {
+  #photos { grid-auto-columns: clamp(160px, 54vw, 216px) }
+}
+@media (max-width: 590px) {
+  :root { --header: 64px }
+  .brand, .top-actions { gap: 4px }
+  .brand-seal { width: 40px; height: 40px }
+  h1 { font-size: clamp(19px, 5vw, 25px) }
+  .top-actions button { padding-inline: 8px; font-size: 12px }
+  .passport-icon { display: none }
+  .mission { gap: 8px; padding: 8px }
+  .mission-actions button { padding-inline: 8px }
+  .map { width: 176px }
+  .map-foot { gap: 2px; font-size: 9px }
+  .lower-controls { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 192px) }
+  .postcard-choice:has(.postcard-option:nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .postcard-option { min-height: 64px; padding: 4px }
+  .camera-actions { gap: 4px }
+  #shutter { min-height: 48px; min-width: 0; padding-inline: 8px; gap: 4px }
+  #passport, dialog { padding: 16px }
+  #story { grid-template-columns: 1fr; gap: 12px; margin-block: 16px }
+  #photos { gap: 8px }
+}
+@media (max-width: 360px) {
+  .brand-seal { width: 32px; height: 32px }
+  .map { width: 160px }
+  #joystick { width: 80px; height: 80px }
+}
+@media (max-height: 440px) {
+  .map { width: 160px }
+  .lower-controls { bottom: 12px }
+}
+@media (max-height: 600px) {
+  .camera-controls .viewfinder { max-height: 42dvh; aspect-ratio: auto }
+  .camera-controls .viewfinder img { width: auto; max-width: 100%; height: auto; max-height: 42dvh; object-fit: contain }
+}
+@media (prefers-reduced-motion: reduce) {
+  #flash { display: none }
+  .quiet, .primary, .close { transition: none }
+}

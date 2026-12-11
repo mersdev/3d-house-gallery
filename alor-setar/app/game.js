@@ -1,0 +1,673 @@
+import * as T from '../vendor/three.module.js'
+import {buildScenery,explorerHeight,explorerSole,makeExplorer,makeFarmCow,makeMarker,roadWidth} from './scenery.js'
+import {distance,makeNavigation} from './navigation.js'
+import {withLandmarkLayouts,worldPoint} from './landmark-layouts.js'
+import {createStory} from './story.js'
+
+const $=id=>document.getElementById(id)
+const loading=$('loading')
+const landmarkSlug=name=>name.toLowerCase().replace(/[’']/g,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+const postcardUrl=card=>`./asset/postcard/${landmarkSlug(card.landmark)}/${card.file}`
+const postcardLandmark=landmark=>landmark.kind==='house'?'Mahathir’s Birthplace':landmark.name
+const postcardIcons=new Map([
+  ['3 Mangkuk 3 Rasa'],['Ah Cheng Ayam Goreng Berempah','Ayam Goreng Berempah'],['ACL Rojak'],['Asam Laksa'],
+  ['Curry Laksa'],['Penang Prawn Mee','Prawn Mee'],['Ah Cheng Nasi Lemak Ayam Goreng Berempah','Nasi Lemak Ayam'],['Mini Popiah'],
+  ['Pisang Goreng (Puri)','Pisang Goreng'],['Kaya Butter Toast'],['Gold & Black'],['Longan']
+].map(([product,label=product],index)=>[product,{label,index}]))
+const oldPoses={bowl:'Present the bowl',chopsticks:'Chopsticks up',logo:'Hold the logo'}
+let db
+async function database() {
+  if(db) return db
+  db=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open('pakat-mai-alor-setar',1)
+    request.onupgradeneeded=()=>request.result.createObjectStore('photos',{keyPath:'id'})
+    request.onsuccess=()=>resolve(request.result)
+    request.onerror=()=>reject(request.error)
+    request.onblocked=()=>reject(new Error('Passport database is busy'))
+  })
+  db.onversionchange=()=>{db.close();db=undefined}
+  return db
+}
+async function readPhotos() {
+  const connection=await database()
+  return new Promise((resolve,reject)=>{
+    const request=connection.transaction('photos').objectStore('photos').getAll()
+    request.onsuccess=()=>resolve(request.result)
+    request.onerror=()=>reject(request.error)
+  })
+}
+async function savePhoto(photo) {
+  const connection=await database()
+  return new Promise((resolve,reject)=>{
+    const transaction=connection.transaction('photos','readwrite')
+    transaction.oncomplete=resolve
+    transaction.onabort=()=>reject(transaction.error)
+    transaction.objectStore('photos').put(photo)
+  })
+}
+
+function say(message,wait=3200) {
+  const notice=$('notice')
+  notice.textContent=message
+  clearTimeout(say.timeout)
+  if(message && wait) say.timeout=setTimeout(()=>{notice.textContent=''},wait)
+}
+
+function buildMinimap(map,onSelect) {
+  const canvas=$('mini'), context=canvas.getContext('2d')
+  const backdrop=document.createElement('canvas')
+  backdrop.width=canvas.width=620
+  backdrop.height=canvas.height=500
+  const bg=backdrop.getContext('2d')
+  const [west,north,east,south]=map.bounds
+  const scale=Math.min((canvas.width-22)/(east-west),(canvas.height-27)/(south-north))
+  const project=([x,z])=>[canvas.width/2+(x-(west+east)/2)*scale,canvas.height/2+(z-(north+south)/2)*scale]
+  function stroke(ctx,points,color,width){
+    if(!points.length) return
+    ctx.beginPath()
+    ctx.moveTo(...project(points[0]))
+    for(const point of points.slice(1)) ctx.lineTo(...project(point))
+    ctx.strokeStyle=color
+    ctx.lineWidth=width
+    ctx.lineJoin=ctx.lineCap='round'
+    ctx.stroke()
+  }
+  function fill(points,color){
+    bg.beginPath()
+    bg.moveTo(...project(points[0]))
+    for(const point of points.slice(1)) bg.lineTo(...project(point))
+    bg.fillStyle=color
+    bg.fill()
+  }
+  bg.fillStyle='#e6e4bc'
+  bg.fillRect(0,0,canvas.width,canvas.height)
+  for(const points of map.greens) fill(points,'#bed5aa')
+  for(const [, ,points] of map.buildings) fill(points,'#d1c295')
+  for(const [a,b,kind,bridge] of map.roads)
+    if(!bridge) stroke(bg,[map.nodes[a],map.nodes[b]],kind<4?'#fff7d9':'#f5eecf',Math.max(1,roadWidth[kind]*scale))
+  for(const [width,points] of map.waters) stroke(bg,points,'#7fb9bd',Math.max(1.2,width*scale))
+  for(const [a,b,kind,bridge] of map.roads)
+    if(bridge) stroke(bg,[map.nodes[a],map.nodes[b]],'#fff1cb',Math.max(2,roadWidth[kind]*scale))
+  const pins=map.landmarks.map((landmark,index)=>{
+    const pin=document.createElement('button')
+    pin.className='pin'
+    pin.type='button'
+    pin.setAttribute('aria-label',`Walk to ${landmark.name}`)
+    pin.title=landmark.name
+    const badge=document.createElement('span')
+    badge.textContent=index+1
+    pin.append(badge)
+    // Stagger the two neighboring heritage stops while keeping both on the map.
+    const [x,y]=project(landmark.spot)
+    const offset=index===1?-13:index===2?15:0
+    pin.style.left=`calc(${100*x/canvas.width}% + ${offset}px)`
+    pin.style.top=100*y/canvas.height+'%'
+    pin.onclick=()=>onSelect(landmark)
+    $('pins').append(pin)
+    return pin
+  })
+  function draw(player,heading,route){
+    context.drawImage(backdrop,0,0)
+    if(route.length) stroke(context,[player,...route],'#923b36',4.5)
+    context.save()
+    context.translate(...project(player))
+    context.rotate(Math.PI-heading)
+    context.beginPath()
+    context.moveTo(0,-15)
+    context.lineTo(8,8)
+    context.lineTo(0,5)
+    context.lineTo(-8,8)
+    context.closePath()
+    context.fillStyle='#264e47'
+    context.strokeStyle='#fff8e3'
+    context.lineWidth=3.5
+    context.stroke()
+    context.fill()
+    context.restore()
+  }
+  return {draw,pins}
+}
+
+async function main(){
+  const response=await fetch('./data/alor-setar.json')
+  if(!response.ok) throw new Error('Map data could not be loaded')
+  const map=withLandmarkLayouts(await response.json())
+  const {landmarks}=map
+  const nav=makeNavigation(map)
+  const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true})
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.autoUpdate=false
+  const scene=new T.Scene()
+  const sky=0xa7d5e3
+  scene.background=new T.Color(sky)
+  scene.fog=new T.Fog(sky,130,740)
+  scene.add(new T.HemisphereLight(0xfff7e7,0xa2aa8c,1.65))
+  scene.add(new T.AmbientLight(0xfffcf4,.30))
+  const sun=new T.DirectionalLight(0xffe5c3,2.1)
+  sun.castShadow=true
+  sun.shadow.mapSize.set(1024,1024)
+  Object.assign(sun.shadow.camera,{left:-105,right:105,top:105,bottom:-105,far:420})
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.bias=-.00025
+  sun.shadow.normalBias=.15
+  scene.add(sun,sun.target)
+  buildScenery(scene,map,(x,z)=>nav.walkable([x,z],true))
+  const {explorer,top,legs,arms,shadow}=makeExplorer(scene)
+  explorer.visible=false
+  const mount=makeFarmCow(scene)
+  for(const lm of landmarks){
+    const {marker}=makeMarker(scene)
+    marker.position.set(lm.spot[0],nav.groundHeight(lm.spot),lm.spot[1])
+  }
+  const camera=new T.PerspectiveCamera(59,1,.07,1350)
+  const tower=landmarks.find(lm=>lm.kind==='tower').site
+  const player=worldPoint(tower,tower.doorX,tower.photo+12), region=1.45
+  let eye=nav.groundHeight(player)+explorerHeight-.08
+  let yaw=tower.angle+Math.PI, pitch=.035, guided, path=[], active, focus, nextStop, saving=false, cameraOpen=false
+  let rideYaw=yaw, characterVisible=false
+  let w=0,h=0,dirtyMap=true,lastHudState
+  const shutter=$('shutter')
+  const guide=$('guide')
+  const openCamera=$('open-camera'), closeCamera=$('close-camera'), postcardChoice=$('postcard-choice')
+  const preview=$('postcard-preview'), previewStatus=$('preview-status')
+  const passport=$('passport'), campaign=$('campaign')
+  const paused=()=>passport.open||campaign.open
+  const photos=new Map()
+  const cardsById=new Map(postcards.map(card=>[card.id,card]))
+  const landmarkCards=new Map(landmarks.map(landmark=>[
+    landmark.id,postcards.filter(card=>card.landmark===postcardLandmark(landmark))
+  ]))
+  let pickerLandmark, readyCard, previewRevision=0
+  let storyRevision=0, storyFile, storyUrl
+  const rows=[]
+  function updateCameraControls(){
+    shutter.disabled=saving||!readyCard
+    closeCamera.disabled=saving
+    for(const button of postcardChoice.children) button.disabled=saving
+  }
+  async function showPostcard(card){
+    const revision=++previewRevision
+    for(const button of postcardChoice.children) button.setAttribute('aria-pressed',String(button.dataset.card===card?.id))
+    $('selected-postcard').textContent=card?.product||''
+    readyCard=undefined
+    preview.hidden=true
+    previewStatus.textContent=card?'Loading postcard…':'No postcards available.'
+    updateCameraControls()
+    if(!card) return
+    preview.alt=`${card.product} · ${card.landmark}`
+    preview.src=postcardUrl(card)
+    try{
+      await preview.decode()
+      if(revision!==previewRevision) return
+      readyCard=card
+      preview.hidden=false
+      previewStatus.textContent=''
+    }catch{
+      if(revision!==previewRevision) return
+      previewStatus.textContent='This postcard couldn’t load. Choose another or reopen the camera.'
+    }
+    updateCameraControls()
+  }
+
+  function showPicker(landmark){
+    pickerLandmark=landmark.id
+    const options=landmarkCards.get(landmark.id)
+    const selected=options.find(card=>card.id===photos.get(landmark.id)?.card)||options[0]
+    postcardChoice.replaceChildren(...options.map(card=>{
+      const button=document.createElement('button')
+      const icon=document.createElement('span')
+      const {index,label}=postcardIcons.get(card.product)
+      button.className='postcard-option'
+      button.type='button'
+      button.dataset.card=card.id
+      button.setAttribute('aria-label',card.product)
+      icon.className='menu-icon'
+      icon.setAttribute('aria-hidden','true')
+      icon.style.setProperty('--icon-x',`${(index%4)/3*100}%`)
+      icon.style.setProperty('--icon-y',`${Math.floor(index/4)*50}%`)
+      button.append(icon,label)
+      button.onclick=()=>showPostcard(card)
+      return button
+    }))
+    showPostcard(selected)
+  }
+
+  async function refreshStory(){
+    if(photos.size!==landmarks.length) return
+    const revision=++storyRevision
+    const status=$('story-status')
+    const download=$('download-story'), share=$('share-story'), retry=$('retry-story'), detail=$('story-preview')
+    $('story').hidden=false
+    download.hidden=share.hidden=retry.hidden=detail.hidden=true
+    status.textContent='Preparing your Story…'
+    storyFile=undefined
+    try{
+      const blob=await createStory(landmarks.map(landmark=>({
+        name:postcardLandmark(landmark), blob:photos.get(landmark.id).blob
+      })))
+      if(revision!==storyRevision) return
+      if(storyUrl) URL.revokeObjectURL(storyUrl)
+      storyUrl=URL.createObjectURL(blob)
+      storyFile=new File([blob],download.download,{type:'image/png'})
+      $('story-image').src=download.href=storyUrl
+      download.hidden=detail.hidden=false
+      share.hidden=!(navigator.share&&navigator.canShare?.({files:[storyFile]}))
+      status.textContent='1080 × 1920 · PNG'
+    }catch(error){
+      if(revision!==storyRevision) return
+      console.warn('Could not create Instagram Story',error)
+      status.textContent='Your Story couldn’t be created.'
+      retry.hidden=false
+    }
+  }
+  $('retry-story').onclick=refreshStory
+  $('share-story').onclick=async()=>{
+    if(!storyFile) return
+    try{
+      await navigator.share({files:[storyFile]})
+    }catch(error){
+      if(error.name!=='AbortError') $('story-status').textContent='Sharing is unavailable. Download the image to post it.'
+    }
+  }
+  for(const [index,landmark] of landmarks.entries()){
+    const row=document.createElement('li')
+    row.className='photo'
+    const figure=document.createElement('figure')
+    const blank=document.createElement('div')
+    blank.className='photo-blank'
+    blank.textContent='Photo spot'
+    blank.setAttribute('aria-hidden','true')
+    const caption=document.createElement('figcaption')
+    const chop=document.createElement('span')
+    chop.className='chop'
+    chop.textContent=index+1
+    const title=document.createElement('span')
+    const poseLabel=document.createElement('small')
+    poseLabel.hidden=true
+    title.append(postcardLandmark(landmark),poseLabel)
+    caption.append(chop,title)
+    figure.append(blank,caption)
+    row.append(figure)
+    $('photos').append(row)
+    rows.push({row,media:blank,chop,poseLabel,url:null})
+  }
+
+  const minimap=buildMinimap(map,select)
+  function updatePassport(){
+    $('count').textContent=`${photos.size}/${landmarks.length}`
+    $('passport-status').textContent=photos.size===landmarks.length
+      ? 'Passport complete · 5 of 5 chops'
+      : `${photos.size} of ${landmarks.length} chops collected`
+    for(const [index,landmark] of landmarks.entries()){
+      const saved=photos.get(landmark.id)
+      const entry=rows[index]
+      if(saved && saved.blob!==entry.blob){
+        if(entry.url) URL.revokeObjectURL(entry.url)
+        entry.url=URL.createObjectURL(saved.blob)
+        entry.blob=saved.blob
+        const photo=document.createElement('img')
+        const label=cardsById.get(saved.card)?.product||oldPoses[saved.pose]
+        photo.alt=label?`${label} · ${landmark.name}`:`Your photo of ${landmark.name}`
+        photo.src=entry.url
+        entry.media.replaceWith(photo)
+        entry.media=photo
+        entry.row.classList.add('saved')
+        const seal=document.createElement('img')
+        seal.src='asset/logo.png'
+        seal.alt='Ah Cheng Laksa chop earned'
+        entry.chop.replaceChildren(seal)
+        entry.poseLabel.textContent=label||''
+        entry.poseLabel.hidden=!label
+      }
+      minimap.pins[index].classList.toggle('done',!!saved)
+    }
+  }
+  readPhotos().then(records=>{
+    for(const photo of records){
+      if(photo.blob instanceof Blob && landmarks.some(lm=>lm.id===photo.id) && !photos.has(photo.id)) photos.set(photo.id,photo)
+    }
+    updatePassport()
+    refreshStory()
+  }).catch(()=>say('Couldn’t load your passport. Try reloading this page.',5600))
+
+  function select(landmark) {
+    if(saving) return
+    if(distance(player,landmark.spot)<=region){
+      startCamera(landmark)
+      syncHud()
+      return
+    }
+    const next=nav.route(player,landmark)
+    if(!next.length){
+      say('Walk toward a street and tap the pin again.')
+      return
+    }
+    cameraOpen=false
+    if(!guided){rideYaw=yaw;pitch=.035}
+    guided=landmark
+    path=next
+    dirtyMap=true
+    syncHud()
+  }
+  function stopGuide(){
+    guided=undefined
+    path=[]
+    dirtyMap=true
+  }
+  function startCamera(landmark){
+    stopGuide()
+    active=landmark
+    pressed.clear()
+    releaseStick()
+    cameraOpen=true
+    say('')
+  }
+  function syncHud(){
+    const nearby=landmarks.find(lm=>distance(player,lm.spot)<=region)
+    if(nearby!==active){
+      active=nearby
+      cameraOpen=false
+      if(active&&!guided&&!paused()) startCamera(active)
+    }
+    const upcoming=!guided&&!cameraOpen&&nextStop!==active&&nextStop
+    focus=guided || upcoming || active || landmarks.reduce((a,b)=>distance(player,a.spot)<distance(player,b.spot)?a:b)
+    const done=active&&photos.has(active.id)
+    const complete=photos.size===landmarks.length
+    const state=[active?.id,focus.id,guided?.id,upcoming?.id,done,complete,saving,cameraOpen].join('/')
+    if(state===lastHudState) return
+    lastHudState=state
+    $('mission-label').textContent=guided?'Cow ride':upcoming?'Next landmark':active?'Photo spot':'Nearby landmark'
+    $('mission-name').textContent=postcardLandmark(focus)
+    $('mission-detail').textContent=guided?'Move to dismount':upcoming?'':complete&&!cameraOpen?'All five chops collected'
+      :active?(cameraOpen?'Choose a postcard.':done?'Chop earned · retake anytime':'Open the camera to choose a postcard'):'Find the gold marker by the entrance'
+    guide.hidden=cameraOpen||!!active&&!guided&&!upcoming
+    guide.textContent=guided?'Dismount':'Ride there'
+    guide.setAttribute('aria-label',guided?'Dismount and cancel the ride':`Guide me to ${postcardLandmark(focus)}`)
+    openCamera.hidden=!active||cameraOpen||!!guided
+    openCamera.textContent=done?'Retake photo':'Open camera'
+    $('camera-controls').hidden=!cameraOpen
+    if(cameraOpen && pickerLandmark!==active.id){
+      showPicker(active)
+      postcardChoice.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+    }else if(!cameraOpen){
+      pickerLandmark=undefined
+      readyCard=undefined
+      previewRevision++
+    }
+    updateCameraControls()
+    $('game').classList.toggle('photo-mode',cameraOpen)
+    $('game').classList.toggle('ride-mode',!!guided)
+    for(const [i,lm] of landmarks.entries()){
+      minimap.pins[i].setAttribute('aria-pressed',String(guided===lm))
+    }
+  }
+
+  const pressed=new Set()
+  const moves={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]}
+  const turns={KeyQ:1,KeyE:-1}
+  window.addEventListener('keydown',event=>{
+    if(cameraOpen && !paused() && event.code==='Escape'){
+      closeCamera.click()
+      return
+    }
+    if(cameraOpen) return
+    if((!moves[event.code]&&!turns[event.code]) || paused() || event.altKey || event.metaKey || event.ctrlKey) return
+    event.preventDefault()
+    pressed.add(event.code)
+    if(guided){stopGuide();syncHud()}
+  })
+  window.addEventListener('keyup',event=>pressed.delete(event.code))
+  const joystick=$('joystick')
+  let pointer=null, stick=[0,0]
+  function releaseStick(){
+    pointer=null
+    stick=[0,0]
+    $('stick').style.transform=''
+  }
+  function updateStick(event) {
+    const box=joystick.getBoundingClientRect()
+    const radius=box.width*.31
+    const x=(event.clientX-box.left-box.width/2)/radius
+    const z=(event.clientY-box.top-box.height/2)/radius
+    const strength=Math.max(1,Math.hypot(x,z))
+    stick=[x/strength,z/strength]
+    $('stick').style.transform=`translate(${stick[0]*radius}px,${stick[1]*radius}px)`
+    if(guided && Math.hypot(...stick)>.13){stopGuide();syncHud()}
+  }
+  joystick.onpointerdown=event=>{
+    if (pointer!==null) return
+    pointer=event.pointerId
+    joystick.setPointerCapture(pointer)
+    updateStick(event)
+  }
+  joystick.onpointermove=event=>{if(event.pointerId===pointer) updateStick(event)}
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    joystick.addEventListener(type,event=>{if(event.pointerId===pointer) releaseStick()})
+  window.addEventListener('blur',()=>{pressed.clear();releaseStick()})
+  const world=$('world')
+  let lookPointer=null, lookX=0, lookY=0
+  world.onpointerdown=event=>{
+    if(cameraOpen||lookPointer!==null||event.button!==0) return
+    lookPointer=event.pointerId
+    lookX=event.clientX
+    lookY=event.clientY
+    world.setPointerCapture(lookPointer)
+  }
+  world.onpointermove=event=>{
+    if(event.pointerId!==lookPointer) return
+    yaw-=(event.clientX-lookX)*.006
+    pitch=Math.max(-1.15,Math.min(1.15,pitch-(event.clientY-lookY)*.006))
+    lookX=event.clientX
+    lookY=event.clientY
+    dirtyMap=true
+  }
+  world.onlostpointercapture=()=>{lookPointer=null}
+  guide.onclick=()=>{if(guided){stopGuide();syncHud()}else if(focus) select(focus)}
+  openCamera.onclick=()=>{if(active) select(active)}
+  closeCamera.onclick=()=>{if(!saving){cameraOpen=false;syncHud();openCamera.focus()}}
+  const characterToggle=$('character-toggle')
+  characterToggle.onclick=()=>{
+    characterVisible=!characterVisible
+    characterToggle.setAttribute('aria-pressed',String(characterVisible))
+    characterToggle.textContent=characterVisible?'Character on':'Character off'
+  }
+  for(const [button,dialog] of [[$('passport-toggle'),passport],[$('campaign-toggle'),campaign]]){
+    button.onclick=()=>{
+      pressed.clear()
+      releaseStick()
+      dialog.showModal()
+    }
+  }
+
+  shutter.onclick=async()=>{
+    if(!cameraOpen||!active||!readyCard||saving||distance(player,active.spot)>region) return
+    const landmark=active
+    const card=readyCard
+    let completedNow=false
+    saving=true
+    syncHud()
+    try{
+      const response=await fetch(postcardUrl(card))
+      if(!response.ok) throw new Error('Postcard artwork could not be loaded')
+      const blob=await response.blob()
+      if(!blob.size) throw new Error('Postcard artwork is empty')
+      const photo={id:landmark.id,blob,card:card.id}
+      await savePhoto(photo)
+      $('flash').classList.add('on')
+      requestAnimationFrame(()=>requestAnimationFrame(()=>$('flash').classList.remove('on')))
+      const earned=!photos.has(landmark.id)
+      photos.set(landmark.id,photo)
+      updatePassport()
+      completedNow=earned&&photos.size===landmarks.length
+      refreshStory()
+      cameraOpen=false
+      const position=landmarks.indexOf(landmark)
+      nextStop=[...landmarks.slice(position+1),...landmarks.slice(0,position)].find(lm=>!photos.has(lm.id))
+      say(earned?(completedNow?'Passport complete · 5 of 5 chops':'Photo saved · Chop earned'):'Photo updated · Chop already earned')
+    }catch(error){
+      console.warn('Could not save landmark photo',error)
+      say('Photo couldn’t be saved. Try taking it again.',5500)
+    }finally{
+      saving=false
+      syncHud()
+      if(completedNow && !paused()) passport.showModal()
+      else if(!cameraOpen) (nextStop?guide:openCamera).focus()
+    }
+  }
+
+  function advance(seconds) {
+    const vector=stick.slice()
+    for(const code of pressed){
+      if(turns[code]){
+        yaw+=turns[code]*1.8*seconds
+        dirtyMap=true
+      }else{
+        vector[0]+=moves[code][0]
+        vector[1]+=moves[code][1]
+      }
+    }
+    const length=Math.hypot(...vector)
+    if(length>.13){
+      if(guided) stopGuide()
+      const speed=landmarks.some(lm=>distance(player,lm.center)<65)?5:18
+      const stride=speed*seconds/Math.max(1,length)
+      const sin=Math.sin(yaw), cos=Math.cos(yaw)
+      const x=player[0]-(vector[0]*cos+vector[1]*sin)*stride
+      const z=player[1]+(vector[0]*sin-vector[1]*cos)*stride
+      if(nav.canWalk(player,[x,z])) player.splice(0,2,x,z)
+      else if(nav.canWalk(player,[x,player[1]])) player[0]=x
+      else if(nav.canWalk(player,[player[0],z])) player[1]=z
+      dirtyMap=true
+    }else if(path.length){
+      const old=player.slice()
+      const nearest=Math.min(...landmarks.map(lm=>distance(player,lm.spot)))
+      let remaining=Math.min(34,5+Math.max(0,nearest-16)*1.5)*seconds
+      while(path.length && remaining>0){
+        const next=path[0],gap=distance(player,next)
+        if(gap<=remaining){
+          player.splice(0,2,...next)
+          path.shift()
+          remaining-=gap
+        }else{
+          player[0]+=(next[0]-player[0])*remaining/gap
+          player[1]+=(next[1]-player[1])*remaining/gap
+          break
+        }
+      }
+      dirtyMap=true
+      if(!path.length){
+        yaw=guided.site.angle+Math.PI
+        pitch=.035
+        startCamera(guided)
+      }else if(distance(old,player)>.005){
+        const heading=Math.atan2(player[0]-old[0],player[1]-old[1])
+        const turn=heading-rideYaw
+        rideYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-seconds*9))
+        if(lookPointer===null){
+          const pan=heading-yaw
+          yaw+=Math.atan2(Math.sin(pan),Math.cos(pan))*(1-Math.exp(-seconds*5))
+          pitch*=Math.exp(-seconds*3)
+        }
+      }
+    }
+  }
+
+  function cameraPose(seconds=0){
+    const targetEye=nav.groundHeight(player)+explorerHeight-.08
+    eye+=(targetEye-eye)*(1-Math.exp(-seconds*20))
+    const level=Math.cos(pitch)
+    const x=Math.sin(yaw), z=Math.cos(yaw)
+    if(explorer.visible){
+      const side=guided?.77:0
+      const rearOf=d=>[player[0]-d*(x+z*side),player[1]-d*(z-x*side)]
+      const distances=guided?[5.4,4.6,3.7,2.7,1.8,.9]:[4.8,3.8,2.8,1.8,.9]
+      const trail=distances.find(d=>nav.canWalk(player,rearOf(d)))||0
+      const rear=rearOf(trail)
+      const close=trail<1.8
+      const aim=(close?.65:3.5)*level
+      const lift=guided?.64:0
+      camera.position.set(rear[0],Math.max(eye+lift+(close?1.65:.95),nav.groundHeight(rear)+.8),rear[1])
+      camera.lookAt(player[0]+x*aim,eye+lift-.48+Math.sin(pitch)*3.35,player[1]+z*aim)
+      return
+    }
+    camera.position.set(player[0],eye,player[1])
+    camera.lookAt(player[0]+x*level,eye+Math.sin(pitch),player[1]+z*level)
+  }
+
+  let previous=performance.now(), walkPhase=0, ridePhase=0
+  syncHud()
+  camera.aspect=$('world').clientWidth/Math.max(1,$('world').clientHeight)
+  camera.fov=camera.aspect<.88?68:59
+  camera.updateProjectionMatrix()
+  cameraPose()
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let shadowX=Infinity, shadowZ=Infinity
+  let rendered=false
+  function tick(now){
+    const elapsed=(now-previous)/1000
+    const seconds=Math.min(.28,elapsed)
+    previous=now
+    const width=$('world').clientWidth, height=$('world').clientHeight
+    if(width!==w||height!==h){
+      w=width
+      h=height
+      renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
+      renderer.setSize(w,h,false)
+      camera.aspect=w/Math.max(1,h)
+      camera.fov=camera.aspect<.88?68:59
+      camera.updateProjectionMatrix()
+    }
+    const old=player.slice()
+    if(!paused()&&!cameraOpen) advance(seconds)
+    syncHud()
+    const riding=!!guided
+    mount.cow.visible=riding
+    explorer.visible=riding||characterVisible
+    if(explorer.visible){
+      const moved=distance(old,player)
+      walkPhase+=moved*5.5
+      if(moved>.003) ridePhase+=seconds*7
+      const moving=moved>.003&&!reduced
+      const swing=moving&&!riding?Math.sin(walkPhase)*.52:0
+      const trot=moving&&riding?Math.sin(ridePhase):0
+      const rise=Math.abs(trot)*.035
+      const ground=nav.groundHeight(player)
+      if(riding){
+        mount.cow.position.set(player[0],ground,player[1])
+        mount.cow.rotation.y=rideYaw
+        mount.body.position.y=rise
+        mount.head.rotation.x=trot*.065
+        mount.tail.rotation.z=trot*.21
+        for(const [i,leg] of mount.legs.entries()) leg.rotation.x=trot*(i===0||i===3?.43:-.43)
+      }
+      shadow.visible=!riding
+      explorer.position.set(player[0],ground+(riding?mount.seat+rise:0),player[1])
+      explorer.rotation.y=riding?rideYaw:yaw
+      top.position.y=-explorerSole+.11*Math.abs(swing)
+      for(const [i,leg] of legs.entries()){
+        const side=i===0?-1:1
+        leg.position.x=side*(riding?1.05:.55)
+        leg.rotation.set(riding?-.85:side*-swing,0,riding?side*.29:0)
+        arms[i].rotation.x=riding?-.8:side*swing
+      }
+    }
+    cameraPose(seconds)
+    if(Math.hypot(player[0]-shadowX,player[1]-shadowZ)>46){
+      ;[shadowX,shadowZ]=player
+      sun.target.position.set(shadowX,2,shadowZ)
+      sun.position.set(shadowX-94,155,shadowZ+83)
+      renderer.shadowMap.needsUpdate=true
+    }
+    renderer.render(scene,camera)
+    if(dirtyMap){minimap.draw(player,yaw,path);dirtyMap=false}
+    if(rendered) loading.hidden=true
+    rendered=true
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+main().catch(error=>{
+  console.error(error)
+  loading.querySelector('p').textContent='The game couldn’t start. Open it from a static server in a WebGL-enabled browser.'
+})
