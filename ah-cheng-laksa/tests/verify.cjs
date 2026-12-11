@@ -238,9 +238,9 @@ async function play(touch) {
     await page.locator('#voucher-name').fill('Aina Test')
     await page.locator('#voucher-phone').fill('012 000 0000')
     await activate(page.locator('#voucher').getByRole('button',{name:'Claim Voucher'}))
-    assert.equal(await page.locator('#voucher-status').textContent(),'Test claim saved on this device.')
-    await activate(page.getByRole('button',{name:'Close voucher signup'}))
+    await page.locator('#voucher-dialog').waitFor({state:'hidden'})
     await page.locator('#passport[open]').waitFor()
+    assert.equal(await page.locator('#claim-status').textContent(),'Test claim saved on this device.')
     await page.locator('#share-postcard:not([disabled])').waitFor()
     assert.deepEqual(await page.locator('#passport-rewards button').allTextContents(),['Claim Voucher','Share Postcard'])
     if(!touch){

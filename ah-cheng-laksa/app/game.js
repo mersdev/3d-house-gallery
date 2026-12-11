@@ -200,7 +200,7 @@ async function main(){
   const coach=$('coach'), cameraControls=$('camera-controls'), voucherDialog=$('voucher-dialog')
   const passportRound=$('passport-round'), sharePostcard=$('share-postcard'), shareStatus=$('share-status')
   const voucher=$('voucher'), nameField=$('voucher-name'), phone=$('voucher-phone')
-  const voucherStatus=$('voucher-status')
+  const voucherStatus=$('voucher-status'), claimStatus=$('claim-status')
   const paused=()=>passport.open||campaign.open||quickGuide.open||voucherDialog.open
   const photos=new Map()
   let archiveIds, viewedPhotos=photos, passportRevision=0
@@ -373,17 +373,18 @@ async function main(){
 
   const minimap=buildMinimap(map,select)
   const voucherKey=()=>archiveIds.length?`pakat-mai-prototype-voucher-signup-${archiveIds.length+1}`:'pakat-mai-prototype-voucher-signup'
+  const claimSaved='Test claim saved on this device.'
   function loadVoucher(){
     voucher.reset()
     nameField.setCustomValidity('')
     phone.setCustomValidity('')
-    voucherStatus.textContent=''
+    voucherStatus.textContent=claimStatus.textContent=''
     try {
       const saved=JSON.parse(localStorage.getItem(voucherKey())||'null')
       if(typeof saved?.name==='string' && typeof saved.phone==='string'){
         nameField.value=saved.name
         phone.value=saved.phone
-        voucherStatus.textContent='Test claim saved on this device.'
+        voucherStatus.textContent=claimStatus.textContent=claimSaved
       }
     }catch{
       voucherStatus.textContent='Couldn’t load your test claim.'
@@ -410,7 +411,8 @@ async function main(){
       localStorage.setItem(voucherKey(),JSON.stringify({name,phone:number}))
       nameField.value=name
       phone.value=number
-      voucherStatus.textContent='Test claim saved on this device.'
+      voucherStatus.textContent=claimStatus.textContent=claimSaved
+      voucherDialog.close()
     }catch{
       voucherStatus.textContent='Couldn’t save your test claim.'
     }
@@ -419,6 +421,7 @@ async function main(){
     const complete=viewedPhotos.size===landmarks.length
     $('passport-rewards').hidden=!complete
     $('voucher-toggle').hidden=viewedPhotos!==photos
+    claimStatus.hidden=viewedPhotos!==photos
     $('passport-status').textContent=complete
       ? 'Passport complete · 5 of 5 chops'
       : `${viewedPhotos.size} of ${landmarks.length} chops collected`

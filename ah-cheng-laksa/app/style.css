@@ -285,7 +285,7 @@ dialog a { color: var(--accent); font-weight: 500 }
 #passport-status { margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums }
 #voucher-dialog { width: min(460px, calc(100% - 24px)) }
 .passport-history { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px }
-#voucher-help, #voucher-status, #share-status { color: var(--muted) }
+#voucher-help, #voucher-status, .reward-feedback { color: var(--muted) }
 #voucher-help { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
 #voucher label { display: block; margin: 12px 0 4px; font-weight: 600 }
 #voucher input { width: 100% }
@@ -300,13 +300,15 @@ dialog a { color: var(--accent); font-weight: 500 }
 }
 #voucher input::placeholder { color: var(--muted) }
 #voucher > button { width: 100%; margin-top: 16px }
-#voucher-status:not(:empty), #share-status:not(:empty) { margin-top: 8px }
+#voucher-status:not(:empty), .reward-feedback p:not(:empty) { margin-top: 8px }
 #passport-rewards { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
 .reward-actions { display: flex; justify-content: space-between; gap: 8px }
-#share-postcard { margin-left: auto; background: var(--wash) }
-#share-postcard:hover { background: var(--selected) }
+#voucher-toggle, #voucher > button { background: var(--wash) }
+#voucher-toggle:hover, #voucher > button:hover { background: var(--selected) }
+#share-postcard { margin-left: auto }
 #share-postcard:disabled { opacity: .66; cursor: wait }
-#share-status { text-align: right }
+.reward-feedback { display: flex; flex-wrap: wrap; column-gap: 16px }
+#share-status { margin-left: auto; text-align: right }
 
 #photos {
   display: flex;
