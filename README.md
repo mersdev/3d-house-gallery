@@ -1,6 +1,8 @@
-# ARRA Residences Floor Plans
+# 3D House Gallery
 
-This repository contains three standalone floor plan folders. Each folder contains its own preview website and required local assets.
+This repository contains standalone browser experiences: three ARRA Residences floor plan previews and an interactive 3D gallery of Alor Setar landmarks.
+
+## ARRA Residences floor plans
 
 | Folder | Plan |
 | --- | --- |
@@ -8,7 +10,11 @@ This repository contains three standalone floor plan folders. Each folder contai
 | [floorplan-721](arra/floorplan-721/) | 721 sq ft plan |
 | [floorplan-938](arra/floorplan-938/) | 938 sq ft plan |
 
-## Preview the Type C1 showroom
+## Alor Setar 3D gallery
+
+[Open the gallery](alor-setar/) to explore 3D streets and landmarks and collect food postcards.
+
+## Preview locally
 
 From the repository root, run:
 
@@ -16,8 +22,8 @@ From the repository root, run:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:8000/arra/floorplan-1058/>. The showroom runs as a static site, with the Three.js renderer, apartment model, textures, and floor plan stored in the repository. Controls and model details are in [the Type C1 README](arra/floorplan-1058/README.md).
+Then open either [the Type C1 showroom](http://127.0.0.1:8000/arra/floorplan-1058/) or [the Alor Setar gallery](http://127.0.0.1:8000/alor-setar/). Both are static sites with their required assets stored in the repository. See [the Type C1 README](arra/floorplan-1058/README.md) for its controls and model details.
 
 ## GitHub Pages
 
-To serve the Type C1 showroom from GitHub Pages, set the publishing source to the `arra/floorplan-1058` folder using a GitHub Actions workflow, or copy that folder's contents to the root of a dedicated Pages source. All app asset references are relative, so they work at repository subpaths.
+Publish an experience with a GitHub Actions workflow using its folder (`arra/floorplan-1058` or `alor-setar`) as the Pages content directory, or copy that folder's contents to the root of a dedicated Pages source. Asset references are relative, so they work at repository subpaths.
