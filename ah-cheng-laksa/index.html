@@ -81,6 +81,12 @@
         </div>
         <form method="dialog"><button class="close" aria-label="Close passport">×</button></form>
       </div>
+      <div class="passport-history" hidden>
+        <label for="passport-round">View passport</label>
+        <select id="passport-round">
+          <option value="">Current passport</option>
+        </select>
+      </div>
       <ol id="photos" aria-label="Landmark postcards"></ol>
       <section id="passport-rewards" aria-labelledby="story-title" hidden>
         <div>
@@ -92,8 +98,21 @@
           <button id="share-story" class="quiet" type="button" hidden>Share image</button>
           <button id="retry-story" class="quiet" type="button" hidden>Try again</button>
           <button id="voucher-toggle" class="quiet" type="button">Voucher signup</button>
+          <button id="restart-toggle" class="quiet" type="button">Start a new passport</button>
         </div>
       </section>
+    </dialog>
+
+    <dialog id="restart-passport" aria-labelledby="restart-title">
+      <div class="dialog-head">
+        <h2 id="restart-title">Start a new passport?</h2>
+        <form method="dialog"><button class="close" aria-label="Cancel new passport">×</button></form>
+      </div>
+      <p>Your completed postcards stay in Passport. Collect five landmarks in the new round to try another voucher signup.</p>
+      <form id="restart-form" class="voucher-actions" method="dialog">
+        <button id="restart-submit" class="primary" type="submit">Start new round</button>
+      </form>
+      <p id="restart-status" role="status"></p>
     </dialog>
 
     <dialog id="voucher-dialog" aria-labelledby="voucher-title">

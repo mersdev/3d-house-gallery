@@ -21,7 +21,7 @@ body { margin: 0; background: #a7d5e3; overflow: hidden }
 h1, h2, h3, p { margin: 0 }
 button, a { -webkit-tap-highlight-color: transparent }
 button { font: inherit; cursor: pointer }
-button:focus-visible, a:focus-visible, input:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -169,10 +169,12 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(calc(100% - 2 * var(--gutter)), 680px);
+  width: min(calc(100% - 2 * var(--gutter)), 720px);
   max-height: calc(100dvh - 24px);
   overflow: auto;
-  padding: 8px;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
@@ -183,15 +185,15 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
 .viewfinder img { display: block; width: 100%; height: auto }
 #preview-status { padding: 12px; text-align: center; font-size: 13px }
 #preview-status:empty, #notice:empty { display: none }
-.postcard-choice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 7px }
+.postcard-choice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px }
 .postcard-choice:has(.postcard-option:nth-child(7)) { grid-template-columns: repeat(7, minmax(0, 1fr)) }
 .postcard-option {
   display: grid;
   grid-template-rows: auto 1fr;
   justify-items: center;
-  gap: 2px;
-  min-height: 88px;
-  padding: 6px 4px 4px;
+  gap: 4px;
+  min-height: 92px;
+  padding: 8px 4px;
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
@@ -205,7 +207,7 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
   aspect-ratio: 1;
   background: url('../asset/postcard-icons.png') var(--icon-x) var(--icon-y) / 400% 300% no-repeat;
 }
-.camera-actions { display: flex; align-items: center; gap: 8px; padding: 8px 0 0 }
+.camera-actions { display: flex; align-items: center; gap: 12px }
 #selected-postcard { flex: 1; font: 700 clamp(14px, 2.4vw, 19px)/1.15 Georgia, serif }
 #shutter { min-height: 52px; min-width: 148px; padding-inline: 20px; flex: none; white-space: nowrap; font-size: 14px }
 #close-camera, .close { font-size: 24px; min-width: 44px; padding: 0 }
@@ -252,7 +254,7 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
 #coach h2 { font-size: 14px; font-weight: 600 }
 #coach-detail { margin-top: 4px; color: var(--muted); font-size: 12px }
 #coach-close { flex: none; pointer-events: auto }
-.camera-controls #coach { position: static; width: auto; margin-bottom: 8px }
+.camera-controls #coach { position: static; width: auto }
 [data-coach="map"] :is(.map, #guide),
 [data-coach="ride"] #guide,
 [data-coach="camera"] #open-camera,
@@ -279,14 +281,15 @@ dialog::backdrop { background: #2c0c0b99 }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px }
 .dialog-head h2 { margin-top: 4px; font: 400 clamp(26px, 4vw, 46px)/1.08 Georgia, serif; letter-spacing: -.025em }
 dialog a { color: var(--accent); font-weight: 500 }
-#passport-title, #guide-title, #voucher-title { margin-top: 0; font-size: clamp(24px, 4vw, 36px) }
+#passport-title, #guide-title, #voucher-title, #restart-title { margin-top: 0; font-size: clamp(24px, 4vw, 36px) }
 #passport-status { margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums }
-#voucher-dialog { width: min(460px, calc(100% - 24px)) }
-#voucher-help, #voucher-status { color: var(--muted) }
+#voucher-dialog, #restart-passport { width: min(460px, calc(100% - 24px)) }
+.passport-history { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px }
+#voucher-help, #voucher-status, #restart-status { color: var(--muted) }
 #voucher-help { margin-top: 12px; padding: 8px 12px; border-left: 2px solid var(--accent) }
 #voucher label { display: block; margin: 12px 0 4px; font-weight: 600 }
-#voucher input {
-  width: 100%;
+#voucher input { width: 100% }
+#voucher input, #passport-round {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -296,7 +299,7 @@ dialog a { color: var(--accent); font-weight: 500 }
   font: inherit;
 }
 #voucher input::placeholder { color: var(--muted) }
-#voucher-status:not(:empty) { margin-top: 8px }
+#voucher-status:not(:empty), #restart-status:not(:empty) { margin-top: 8px }
 .voucher-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
 #passport-rewards { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
 #story-title { font: 400 20px/1.2 Georgia, serif }
@@ -351,8 +354,9 @@ dialog a { color: var(--accent); font-weight: 500 }
   .map-foot { gap: 2px; font-size: 9px }
   .lower-controls { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 192px) }
   .postcard-choice:has(.postcard-option:nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .postcard-option { min-height: 64px; padding: 4px }
-  .camera-actions { gap: 4px }
+  .camera-controls { padding: 12px }
+  .postcard-option { min-height: 72px; padding: 6px 4px }
+  .camera-actions { gap: 8px }
   #shutter { min-height: 48px; min-width: 0; padding-inline: 8px; gap: 4px }
   #passport, dialog { padding: 16px }
   #photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }

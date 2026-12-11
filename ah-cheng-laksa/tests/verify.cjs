@@ -37,7 +37,7 @@ async function playerPoint(page) {
 async function photoRecords(page) {
   return page.evaluate(async () => {
     const photos = await new Promise((resolve, reject) => {
-      const open = indexedDB.open('pakat-mai-alor-setar', 1)
+      const open = indexedDB.open('pakat-mai-alor-setar')
       open.onerror = () => reject(open.error)
       open.onsuccess = () => {
         const db = open.result
@@ -277,8 +277,17 @@ async function play(touch) {
       assertPostcard(photo,chosen.get(photo.id))
     }
     if (snapshots) await page.screenshot({path:path.join(snapshots,`${label}-passport.png`)})
+    await activate(page.getByRole('button',{name:'Start a new passport'}))
+    await activate(page.getByRole('button',{name:'Start new round',exact:true}))
+    await page.waitForFunction(()=>document.querySelector('#count').textContent==='0/5')
+    assert.equal((await photoRecords(page)).length,0)
+    await activate(page.locator('#passport-toggle'))
+    await page.getByLabel('View passport').selectOption('1')
+    await page.locator('#photos figure > img').last().waitFor()
+    assert.equal(await page.locator('#photos figure > img').count(),5)
+    assert.equal(await page.locator('#voucher-toggle').isVisible(),false)
     assert.equal(errors.length,0,errors.map(String).join('\n'))
-    console.log(`${label} · cow mount and dismount, five postcards in one row, 9:16 Story and reload`)
+    console.log(`${label} · cow ride, postcards, Story, reload and new passport`)
   } finally {
     await context.close()
   }

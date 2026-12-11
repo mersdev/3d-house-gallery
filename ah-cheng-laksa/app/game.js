@@ -24,8 +24,12 @@ let db
 async function database() {
   if(db) return db
   db=await new Promise((resolve,reject)=>{
-    const request=indexedDB.open('pakat-mai-alor-setar',1)
-    request.onupgradeneeded=()=>request.result.createObjectStore('photos',{keyPath:'id'})
+    const request=indexedDB.open('pakat-mai-alor-setar',2)
+    request.onupgradeneeded=()=>{
+      const connection=request.result
+      if(!connection.objectStoreNames.contains('photos')) connection.createObjectStore('photos',{keyPath:'id'})
+      connection.createObjectStore('rounds',{autoIncrement:true})
+    }
     request.onsuccess=()=>resolve(request.result)
     request.onerror=()=>reject(request.error)
     request.onblocked=()=>reject(new Error('Passport database is busy'))
@@ -33,22 +37,52 @@ async function database() {
   db.onversionchange=()=>{db.close();db=undefined}
   return db
 }
-async function readPhotos() {
+async function readPassport() {
   const connection=await database()
   return new Promise((resolve,reject)=>{
-    const request=connection.transaction('photos').objectStore('photos').getAll()
+    const transaction=connection.transaction(['photos','rounds'])
+    const photos=transaction.objectStore('photos').getAll()
+    const rounds=transaction.objectStore('rounds').getAllKeys()
+    transaction.oncomplete=()=>resolve({photos:photos.result,rounds:rounds.result})
+    transaction.onabort=()=>reject(transaction.error)
+  })
+}
+async function readPastPassport(id) {
+  const connection=await database()
+  return new Promise((resolve,reject)=>{
+    const request=connection.transaction('rounds').objectStore('rounds').get(id)
     request.onsuccess=()=>resolve(request.result)
     request.onerror=()=>reject(request.error)
   })
 }
-async function savePhoto(photo) {
+async function editPassport(round,write) {
   const connection=await database()
   return new Promise((resolve,reject)=>{
-    const transaction=connection.transaction('photos','readwrite')
+    const transaction=connection.transaction(['photos','rounds'],'readwrite')
+    const photos=transaction.objectStore('photos'), rounds=transaction.objectStore('rounds')
+    const count=rounds.count()
+    let writeError
     transaction.oncomplete=resolve
-    transaction.onabort=()=>reject(transaction.error)
-    transaction.objectStore('photos').put(photo)
+    transaction.onabort=()=>reject(writeError||transaction.error||new Error('The current passport changed'))
+    count.onsuccess=()=>{
+      if(count.result!==round){transaction.abort();return}
+      try{write(photos,rounds,transaction)}catch(error){writeError=error;transaction.abort()}
+    }
   })
+}
+async function archivePassport(round,landmarks) {
+  let id
+  await editPassport(round,(photos,rounds,transaction)=>{
+    const stored=photos.getAll()
+    stored.onsuccess=()=>{
+      const completed=stored.result.filter(photo=>photo.blob instanceof Blob&&landmarks.some(landmark=>landmark.id===photo.id))
+      if(completed.length!==landmarks.length){transaction.abort();return}
+      const added=rounds.add(completed)
+      added.onsuccess=()=>{id=added.result}
+      for(const photo of completed) photos.delete(photo.id)
+    }
+  })
+  return id
 }
 
 function say(message,wait=3200) {
@@ -178,10 +212,12 @@ async function main(){
   const preview=$('postcard-preview'), previewStatus=$('preview-status')
   const game=$('game'), passport=$('passport'), campaign=$('campaign'), quickGuide=$('quick-guide')
   const coach=$('coach'), cameraControls=$('camera-controls'), voucherDialog=$('voucher-dialog')
+  const passportRound=$('passport-round'), restartDialog=$('restart-passport'), restartSubmit=$('restart-submit')
   const voucher=$('voucher'), nameField=$('voucher-name'), phone=$('voucher-phone')
   const voucherStatus=$('voucher-status'), removeSignup=$('voucher-remove')
-  const paused=()=>passport.open||campaign.open||quickGuide.open||voucherDialog.open
+  const paused=()=>passport.open||campaign.open||quickGuide.open||voucherDialog.open||restartDialog.open
   const photos=new Map()
+  let archiveIds, viewedPhotos=photos, passportRevision=0
   const cardsById=new Map(postcards.map(card=>[card.id,card]))
   const landmarkCards=new Map(landmarks.map(landmark=>[
     landmark.id,postcards.filter(card=>card.landmark===postcardLandmark(landmark))
@@ -226,7 +262,7 @@ async function main(){
     target?.focus({preventScroll:true})
   }
   function updateCameraControls(){
-    shutter.disabled=saving||!readyCard
+    shutter.disabled=saving||!readyCard||!archiveIds
     closeCamera.disabled=saving
     for(const button of postcardChoice.children) button.disabled=saving
   }
@@ -278,19 +314,21 @@ async function main(){
   }
 
   async function refreshStory(){
-    if(photos.size!==landmarks.length) return
     const revision=++storyRevision
     const status=$('story-status')
     const download=$('download-story'), share=$('share-story'), retry=$('retry-story')
     download.hidden=share.hidden=retry.hidden=true
-    status.textContent='Preparing your Story…'
     storyFile=undefined
+    if(storyUrl){URL.revokeObjectURL(storyUrl);storyUrl=undefined}
+    download.removeAttribute('href')
+    status.textContent=''
+    if(viewedPhotos.size!==landmarks.length) return
+    status.textContent='Preparing your Story…'
     try{
       const blob=await createStory(landmarks.map(landmark=>({
-        name:postcardLandmark(landmark), blob:photos.get(landmark.id).blob
+        name:postcardLandmark(landmark), blob:viewedPhotos.get(landmark.id).blob
       })))
       if(revision!==storyRevision) return
-      if(storyUrl) URL.revokeObjectURL(storyUrl)
       storyUrl=URL.createObjectURL(blob)
       storyFile=new File([blob],download.download,{type:'image/png'})
       download.href=storyUrl
@@ -333,21 +371,28 @@ async function main(){
     figure.append(blank,caption)
     row.append(figure)
     $('photos').append(row)
-    rows.push({row,media:blank,chop,poseLabel,url:null})
+    rows.push({row,blank,media:blank,chop,poseLabel,url:null})
   }
 
   const minimap=buildMinimap(map,select)
-  const voucherKey='pakat-mai-prototype-voucher-signup'
-  try {
-    const saved=JSON.parse(localStorage.getItem(voucherKey)||'null')
-    if(typeof saved?.name==='string' && typeof saved.phone==='string'){
-      nameField.value=saved.name
-      phone.value=saved.phone
-      removeSignup.hidden=false
-      voucherStatus.textContent='Test signup saved on this device.'
+  const voucherKey=()=>archiveIds.length?`pakat-mai-prototype-voucher-signup-${archiveIds.length+1}`:'pakat-mai-prototype-voucher-signup'
+  function loadVoucher(){
+    voucher.reset()
+    nameField.setCustomValidity('')
+    phone.setCustomValidity('')
+    removeSignup.hidden=true
+    voucherStatus.textContent=''
+    try {
+      const saved=JSON.parse(localStorage.getItem(voucherKey())||'null')
+      if(typeof saved?.name==='string' && typeof saved.phone==='string'){
+        nameField.value=saved.name
+        phone.value=saved.phone
+        removeSignup.hidden=false
+        voucherStatus.textContent='Test signup saved on this device.'
+      }
+    }catch{
+      voucherStatus.textContent='This browser could not read your test signup.'
     }
-  }catch{
-    voucherStatus.textContent='This browser could not read your test signup.'
   }
   nameField.oninput=()=>nameField.setCustomValidity('')
   phone.oninput=()=>phone.setCustomValidity('')
@@ -367,7 +412,7 @@ async function main(){
       return
     }
     try {
-      localStorage.setItem(voucherKey,JSON.stringify({name,phone:number}))
+      localStorage.setItem(voucherKey(),JSON.stringify({name,phone:number}))
       nameField.value=name
       phone.value=number
       removeSignup.hidden=false
@@ -378,7 +423,7 @@ async function main(){
   }
   removeSignup.onclick=()=>{
     try {
-      localStorage.removeItem(voucherKey)
+      localStorage.removeItem(voucherKey())
       nameField.value=''
       phone.value=''
       nameField.setCustomValidity('')
@@ -390,43 +435,78 @@ async function main(){
       voucherStatus.textContent='This browser could not clear the test signup.'
     }
   }
-  function updatePassport(){
-    const complete=photos.size===landmarks.length
-    $('count').textContent=`${photos.size}/${landmarks.length}`
+  function renderPassport(){
+    const complete=viewedPhotos.size===landmarks.length
     $('passport-rewards').hidden=!complete
+    $('voucher-toggle').hidden=viewedPhotos!==photos
+    $('restart-toggle').hidden=viewedPhotos!==photos
     $('passport-status').textContent=complete
       ? 'Passport complete · 5 of 5 chops'
-      : `${photos.size} of ${landmarks.length} chops collected`
+      : `${viewedPhotos.size} of ${landmarks.length} chops collected`
     for(const [index,landmark] of landmarks.entries()){
-      const saved=photos.get(landmark.id)
+      const saved=viewedPhotos.get(landmark.id)
       const entry=rows[index]
-      if(saved && saved.blob!==entry.blob){
+      if(saved?.blob!==entry.blob){
         if(entry.url) URL.revokeObjectURL(entry.url)
-        entry.url=URL.createObjectURL(saved.blob)
-        entry.blob=saved.blob
-        const photo=document.createElement('img')
-        const label=cardsById.get(saved.card)?.product||oldPoses[saved.pose]
-        photo.alt=label?`${label} · ${landmark.name}`:`Your photo of ${landmark.name}`
-        photo.src=entry.url
-        entry.media.replaceWith(photo)
-        entry.media=photo
-        entry.row.classList.add('saved')
-        const seal=document.createElement('img')
-        seal.src='asset/logo.png'
-        seal.alt='Ah Cheng Laksa chop earned'
-        entry.chop.replaceChildren(seal)
+        entry.url=saved?URL.createObjectURL(saved.blob):null
+        entry.blob=saved?.blob
+        let media=entry.blank, label
+        if(saved){
+          media=document.createElement('img')
+          label=cardsById.get(saved.card)?.product||oldPoses[saved.pose]
+          media.alt=label?`${label} · ${landmark.name}`:`Your photo of ${landmark.name}`
+          media.src=entry.url
+          const seal=document.createElement('img')
+          seal.src='asset/logo.png'
+          seal.alt='Ah Cheng Laksa chop earned'
+          entry.chop.replaceChildren(seal)
+        }else entry.chop.textContent=index+1
+        entry.media.replaceWith(media)
+        entry.media=media
+        entry.row.classList.toggle('saved',!!saved)
         entry.poseLabel.textContent=label||''
         entry.poseLabel.hidden=!label
       }
-      minimap.pins[index].classList.toggle('done',!!saved)
+    }
+    refreshStory()
+  }
+  function updatePassport(){
+    $('count').textContent=`${photos.size}/${landmarks.length}`
+    for(const [index,landmark] of landmarks.entries()) minimap.pins[index].classList.toggle('done',photos.has(landmark.id))
+    if(viewedPhotos===photos) renderPassport()
+  }
+  function addPastPassport(id){
+    passportRound.add(new Option(`Passport ${id}`,id))
+    passportRound.parentElement.hidden=false
+  }
+  function viewCurrentPassport(){
+    passportRevision++
+    passportRound.value=''
+    if(viewedPhotos!==photos){viewedPhotos=photos;renderPassport()}
+  }
+  passportRound.onchange=async()=>{
+    if(!passportRound.value){viewCurrentPassport();return}
+    const revision=++passportRevision
+    try {
+      const records=await readPastPassport(Number(passportRound.value))
+      if(revision!==passportRevision) return
+      viewedPhotos=new Map(records.map(photo=>[photo.id,photo]))
+      renderPassport()
+    }catch{
+      if(revision!==passportRevision) return
+      viewCurrentPassport()
+      $('passport-status').textContent='Couldn’t load that passport.'
     }
   }
-  readPhotos().then(records=>{
+  readPassport().then(({photos:records,rounds})=>{
+    archiveIds=rounds
+    for(const id of rounds) addPastPassport(id)
+    loadVoucher()
     for(const photo of records){
       if(photo.blob instanceof Blob && landmarks.some(lm=>lm.id===photo.id) && !photos.has(photo.id)) photos.set(photo.id,photo)
     }
     updatePassport()
-    refreshStory()
+    updateCameraControls()
   }).catch(()=>say('Couldn’t load your passport. Try reloading this page.',5600))
 
   function select(landmark) {
@@ -578,20 +658,53 @@ async function main(){
     button.onclick=()=>{
       pressed.clear()
       releaseStick()
-      if(dialog===passport) hideCoach()
+      if(dialog===passport){hideCoach();viewCurrentPassport()}
       dialog.showModal()
     }
   }
   $('voucher-postcards').onclick=()=>{
     voucherDialog.close()
+    viewCurrentPassport()
     if(!passport.open) passport.showModal()
+  }
+  const restartStatus=$('restart-status'), restartClose=restartDialog.querySelector('.close')
+  $('restart-toggle').onclick=()=>{
+    if(saving||passportRound.value||photos.size!==landmarks.length) return
+    restartStatus.textContent=''
+    restartDialog.showModal()
+  }
+  restartDialog.oncancel=event=>{if(restartSubmit.disabled) event.preventDefault()}
+  $('restart-form').onsubmit=async event=>{
+    event.preventDefault()
+    if(saving||restartSubmit.disabled||passportRound.value||photos.size!==landmarks.length) return
+    restartSubmit.disabled=restartClose.disabled=true
+    try {
+      const id=await archivePassport(archiveIds.length,landmarks)
+      archiveIds.push(id)
+      addPastPassport(id)
+      photos.clear()
+      nextStop=undefined
+      loadVoucher()
+      updatePassport()
+      restartDialog.close()
+      passport.close()
+      syncHud()
+      say('New passport started · 0 of 5 chops')
+      const target=openCamera.hidden?guide:openCamera
+      target.focus()
+    }catch{
+      restartStatus.textContent='Couldn’t start a new round. Reload and try again.'
+    }finally{
+      restartSubmit.disabled=restartClose.disabled=false
+    }
   }
   const guideSeenKey='pakat-mai-guide-seen'
 
   shutter.onclick=async()=>{
-    if(!cameraOpen||!active||!readyCard||saving||distance(player,active.spot)>region) return
+    if(!cameraOpen||!active||!readyCard||!archiveIds||saving||distance(player,active.spot)>region) return
     const landmark=active
     const card=readyCard
+    const round=archiveIds.length
     let completedNow=false
     saving=true
     syncHud()
@@ -601,7 +714,7 @@ async function main(){
       const blob=await response.blob()
       if(!blob.size) throw new Error('Postcard artwork is empty')
       const photo={id:landmark.id,blob,card:card.id}
-      await savePhoto(photo)
+      await editPassport(round,photos=>photos.put(photo))
       $('flash').classList.add('on')
       requestAnimationFrame(()=>requestAnimationFrame(()=>$('flash').classList.remove('on')))
       const earned=!photos.has(landmark.id)
@@ -609,7 +722,6 @@ async function main(){
       updatePassport()
       completedNow=earned&&photos.size===landmarks.length
       if(earned && !coach.hidden) coachedPhoto=true
-      refreshStory()
       cameraOpen=false
       const position=landmarks.indexOf(landmark)
       nextStop=[...landmarks.slice(position+1),...landmarks.slice(0,position)].find(lm=>!photos.has(lm.id))
