@@ -6,7 +6,7 @@ import {createStory} from './story.js'
 
 const $=id=>document.getElementById(id)
 const loading=$('loading')
-const walkSpeed=5, rideSpeed=22
+const walkSpeed=5, rideSpeed=22, steerSpeed=1.6
 function turnToward(current,target,seconds,speed){
   const turn=target-current
   return current+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-seconds*speed))
@@ -189,7 +189,7 @@ async function main(){
   const player=worldPoint(tower,tower.doorX,tower.photo+12), region=1.45
   let eye=nav.groundHeight(player)+explorerHeight-.08
   let yaw=tower.angle+Math.PI, pitch=.035, guided, path=[], active, focus, nextStop, saving=false, cameraOpen=false
-  let rideYaw=yaw, walkYaw=yaw, moveYaw, followWalk=false
+  let rideYaw=yaw, walkYaw=yaw, alignWalkToView=false, followWalk=false
   explorer.rotation.y=walkYaw
   let w=0,h=0,dirtyMap=true,lastHudState
   const shutter=$('shutter')
@@ -512,7 +512,7 @@ async function main(){
     syncHud()
   }
   function stopGuide(){
-    if(guided) walkYaw=rideYaw
+    if(guided){walkYaw=rideYaw;alignWalkToView=false}
     guided=undefined
     path=[]
     dirtyMap=true
@@ -587,7 +587,6 @@ async function main(){
   function releaseStick(){
     pointer=null
     stick=[0,0]
-    moveYaw=undefined
     $('stick').style.transform=''
   }
   function updateStick(event) {
@@ -614,7 +613,7 @@ async function main(){
   let lookPointer=null, lookX=0, lookY=0
   function turnView(amount){
     yaw+=amount
-    if(moveYaw!==undefined) moveYaw+=amount
+    if(amount) alignWalkToView=true
     followWalk=false
     dirtyMap=true
   }
@@ -702,19 +701,20 @@ async function main(){
         vector[1]+=moves[code][1]
       }
     }
-    const length=Math.hypot(...vector)
-    if(length<=.13) moveYaw=undefined
-    if(length>.13){
+    const [steering,throttle]=vector.map(value=>Math.abs(value)>.13?Math.max(-1,Math.min(1,value)):0)
+    if(steering||throttle){
       if(guided) stopGuide()
-      const stride=walkSpeed*seconds/Math.max(1,length)
-      // Keep held movement steady while the third-person camera turns to follow it.
-      const direction=moveYaw??=yaw
-      const sin=Math.sin(direction), cos=Math.cos(direction)
-      const x=player[0]-(vector[0]*cos+vector[1]*sin)*stride
-      const z=player[1]+(vector[0]*sin-vector[1]*cos)*stride
-      if(nav.canWalk(player,[x,z])) player.splice(0,2,x,z)
-      else if(nav.canWalk(player,[x,player[1]])) player[0]=x
-      else if(nav.canWalk(player,[player[0],z])) player[1]=z
+      if(alignWalkToView){walkYaw=yaw;alignWalkToView=false}
+      walkYaw-=steering*steerSpeed*seconds
+      if(throttle){
+        const stride=-throttle*walkSpeed*seconds
+        const x=player[0]+Math.sin(walkYaw)*stride
+        const z=player[1]+Math.cos(walkYaw)*stride
+        if(nav.canWalk(player,[x,z])) player.splice(0,2,x,z)
+        else if(nav.canWalk(player,[x,player[1]])) player[0]=x
+        else if(nav.canWalk(player,[player[0],z])) player[1]=z
+      }
+      followWalk=lookPointer===null&&!pressed.has('KeyQ')&&!pressed.has('KeyE')
       dirtyMap=true
     }else if(path.length){
       const old=player.slice()
@@ -736,6 +736,7 @@ async function main(){
         yaw=guided.site.angle+Math.PI
         pitch=.035
         startCamera(guided)
+        alignWalkToView=true
       }else if(distance(old,player)>.005){
         const heading=Math.atan2(player[0]-old[0],player[1]-old[1])
         rideYaw=turnToward(rideYaw,heading,seconds,9)
@@ -792,10 +793,6 @@ async function main(){
     const riding=!!guided
     mount.cow.visible=riding
     const moved=distance(old,player)
-    if(!riding && moved>.003 && !cameraOpen){
-      walkYaw=Math.atan2(player[0]-old[0],player[1]-old[1])
-      followWalk=lookPointer===null&&!pressed.has('KeyQ')&&!pressed.has('KeyE')
-    }
     if(!riding && followWalk && !paused()){
       const nextYaw=turnToward(yaw,walkYaw,seconds,10)
       followWalk=Math.abs(nextYaw-yaw)>.0003
