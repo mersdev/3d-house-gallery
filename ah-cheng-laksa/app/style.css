@@ -281,12 +281,12 @@ dialog::backdrop { background: #2c0c0b99 }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px }
 .dialog-head h2 { margin-top: 4px; font: 400 clamp(26px, 4vw, 46px)/1.08 Georgia, serif; letter-spacing: -.025em }
 dialog a { color: var(--accent); font-weight: 500 }
-#passport-title, #guide-title, #voucher-title, #restart-title { margin-top: 0; font-size: clamp(24px, 4vw, 36px) }
+#passport-title, #guide-title, #voucher-title { margin-top: 0; font-size: clamp(24px, 4vw, 36px) }
 #passport-status { margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums }
-#voucher-dialog, #restart-passport { width: min(460px, calc(100% - 24px)) }
+#voucher-dialog { width: min(460px, calc(100% - 24px)) }
 .passport-history { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px }
-#voucher-help, #voucher-status, #restart-status { color: var(--muted) }
-#voucher-help { margin-top: 12px; padding: 8px 12px; border-left: 2px solid var(--accent) }
+#voucher-help, #voucher-status, #share-status { color: var(--muted) }
+#voucher-help { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
 #voucher label { display: block; margin: 12px 0 4px; font-weight: 600 }
 #voucher input { width: 100% }
 #voucher input, #passport-round {
@@ -299,13 +299,12 @@ dialog a { color: var(--accent); font-weight: 500 }
   font: inherit;
 }
 #voucher input::placeholder { color: var(--muted) }
-#voucher-status:not(:empty), #restart-status:not(:empty) { margin-top: 8px }
-.voucher-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
-#passport-rewards { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
-#story-title { font: 400 20px/1.2 Georgia, serif }
-#story-status:not(:empty) { margin-top: 4px; color: var(--muted) }
-.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
-.story-actions a { text-decoration: none }
+#voucher > button { width: 100%; margin-top: 16px }
+#voucher-status:not(:empty), #share-status:not(:empty) { margin-top: 8px }
+#passport-rewards { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
+.reward-actions { display: flex; justify-content: space-between; gap: 8px }
+#share-postcard { margin-left: auto }
+#share-postcard:disabled { opacity: .66; cursor: wait }
 
 #photos {
   display: grid;

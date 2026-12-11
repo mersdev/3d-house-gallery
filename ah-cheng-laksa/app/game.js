@@ -55,7 +55,7 @@ async function readPastPassport(id) {
     request.onerror=()=>reject(request.error)
   })
 }
-async function editPassport(round,write) {
+async function savePhoto(photo,round) {
   const connection=await database()
   return new Promise((resolve,reject)=>{
     const transaction=connection.transaction(['photos','rounds'],'readwrite')
@@ -66,23 +66,9 @@ async function editPassport(round,write) {
     transaction.onabort=()=>reject(writeError||transaction.error||new Error('The current passport changed'))
     count.onsuccess=()=>{
       if(count.result!==round){transaction.abort();return}
-      try{write(photos,rounds,transaction)}catch(error){writeError=error;transaction.abort()}
+      try{photos.put(photo)}catch(error){writeError=error;transaction.abort()}
     }
   })
-}
-async function archivePassport(round,landmarks) {
-  let id
-  await editPassport(round,(photos,rounds,transaction)=>{
-    const stored=photos.getAll()
-    stored.onsuccess=()=>{
-      const completed=stored.result.filter(photo=>photo.blob instanceof Blob&&landmarks.some(landmark=>landmark.id===photo.id))
-      if(completed.length!==landmarks.length){transaction.abort();return}
-      const added=rounds.add(completed)
-      added.onsuccess=()=>{id=added.result}
-      for(const photo of completed) photos.delete(photo.id)
-    }
-  })
-  return id
 }
 
 function say(message,wait=3200) {
@@ -212,10 +198,10 @@ async function main(){
   const preview=$('postcard-preview'), previewStatus=$('preview-status')
   const game=$('game'), passport=$('passport'), campaign=$('campaign'), quickGuide=$('quick-guide')
   const coach=$('coach'), cameraControls=$('camera-controls'), voucherDialog=$('voucher-dialog')
-  const passportRound=$('passport-round'), restartDialog=$('restart-passport'), restartSubmit=$('restart-submit')
+  const passportRound=$('passport-round'), sharePostcard=$('share-postcard'), shareStatus=$('share-status')
   const voucher=$('voucher'), nameField=$('voucher-name'), phone=$('voucher-phone')
-  const voucherStatus=$('voucher-status'), removeSignup=$('voucher-remove')
-  const paused=()=>passport.open||campaign.open||quickGuide.open||voucherDialog.open||restartDialog.open
+  const voucherStatus=$('voucher-status')
+  const paused=()=>passport.open||campaign.open||quickGuide.open||voucherDialog.open
   const photos=new Map()
   let archiveIds, viewedPhotos=photos, passportRevision=0
   const cardsById=new Map(postcards.map(card=>[card.id,card]))
@@ -223,7 +209,7 @@ async function main(){
     landmark.id,postcards.filter(card=>card.landmark===postcardLandmark(landmark))
   ]))
   let pickerLandmark, readyCard, previewRevision=0
-  let storyRevision=0, storyFile, storyUrl
+  let storyRevision=0, storyFile
   const rows=[]
   const coachSteps={
     map:['Pick a landmark','Select a numbered pin on the city map, or use Ride there beside the landmark name.'],
@@ -315,41 +301,45 @@ async function main(){
 
   async function refreshStory(){
     const revision=++storyRevision
-    const status=$('story-status')
-    const download=$('download-story'), share=$('share-story'), retry=$('retry-story')
-    download.hidden=share.hidden=retry.hidden=true
+    sharePostcard.disabled=true
     storyFile=undefined
-    if(storyUrl){URL.revokeObjectURL(storyUrl);storyUrl=undefined}
-    download.removeAttribute('href')
-    status.textContent=''
+    shareStatus.textContent=''
     if(viewedPhotos.size!==landmarks.length) return
-    status.textContent='Preparing your Story…'
+    shareStatus.textContent='Preparing your postcard…'
     try{
       const blob=await createStory(landmarks.map(landmark=>({
         name:postcardLandmark(landmark), blob:viewedPhotos.get(landmark.id).blob
       })))
       if(revision!==storyRevision) return
-      storyUrl=URL.createObjectURL(blob)
-      storyFile=new File([blob],download.download,{type:'image/png'})
-      download.href=storyUrl
-      download.hidden=false
-      share.hidden=!(navigator.share&&navigator.canShare?.({files:[storyFile]}))
-      status.textContent=''
+      storyFile=new File([blob],'pakat-mai-alor-setar-postcard.png',{type:'image/png'})
+      shareStatus.textContent=''
     }catch(error){
       if(revision!==storyRevision) return
-      console.warn('Could not create Instagram Story',error)
-      status.textContent='Your Story couldn’t be created.'
-      retry.hidden=false
+      console.warn('Could not prepare the postcard',error)
+      shareStatus.textContent='Couldn’t prepare the postcard. Select Share Postcard to try again.'
+    }finally{
+      if(revision===storyRevision) sharePostcard.disabled=false
     }
   }
-  $('retry-story').onclick=refreshStory
-  $('share-story').onclick=async()=>{
-    if(!storyFile) return
+  sharePostcard.onclick=async()=>{
+    if(!storyFile){refreshStory();return}
+    const file=storyFile
+    shareStatus.textContent=''
     try{
-      await navigator.share({files:[storyFile]})
+      if(navigator.share&&navigator.canShare?.({files:[file]})){
+        await navigator.share({files:[file]})
+        return
+      }
     }catch(error){
-      if(error.name!=='AbortError') $('story-status').textContent='Sharing is unavailable. Download the image to post it.'
+      if(error.name==='AbortError') return
     }
+    const download=document.createElement('a')
+    const url=URL.createObjectURL(file)
+    download.href=url
+    download.download=file.name
+    download.click()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+    if(storyFile===file) shareStatus.textContent='You can share the postcard from your Downloads.'
   }
   for(const [index,landmark] of landmarks.entries()){
     const row=document.createElement('li')
@@ -380,18 +370,16 @@ async function main(){
     voucher.reset()
     nameField.setCustomValidity('')
     phone.setCustomValidity('')
-    removeSignup.hidden=true
     voucherStatus.textContent=''
     try {
       const saved=JSON.parse(localStorage.getItem(voucherKey())||'null')
       if(typeof saved?.name==='string' && typeof saved.phone==='string'){
         nameField.value=saved.name
         phone.value=saved.phone
-        removeSignup.hidden=false
-        voucherStatus.textContent='Test signup saved on this device.'
+        voucherStatus.textContent='Test claim saved on this device.'
       }
     }catch{
-      voucherStatus.textContent='This browser could not read your test signup.'
+      voucherStatus.textContent='Couldn’t load your test claim.'
     }
   }
   nameField.oninput=()=>nameField.setCustomValidity('')
@@ -415,31 +403,15 @@ async function main(){
       localStorage.setItem(voucherKey(),JSON.stringify({name,phone:number}))
       nameField.value=name
       phone.value=number
-      removeSignup.hidden=false
-      voucherStatus.textContent='Test signup saved on this device.'
+      voucherStatus.textContent='Test claim saved on this device.'
     }catch{
-      voucherStatus.textContent='This browser could not save the test signup.'
-    }
-  }
-  removeSignup.onclick=()=>{
-    try {
-      localStorage.removeItem(voucherKey())
-      nameField.value=''
-      phone.value=''
-      nameField.setCustomValidity('')
-      phone.setCustomValidity('')
-      removeSignup.hidden=true
-      voucherStatus.textContent='Test signup cleared.'
-      nameField.focus()
-    }catch{
-      voucherStatus.textContent='This browser could not clear the test signup.'
+      voucherStatus.textContent='Couldn’t save your test claim.'
     }
   }
   function renderPassport(){
     const complete=viewedPhotos.size===landmarks.length
     $('passport-rewards').hidden=!complete
     $('voucher-toggle').hidden=viewedPhotos!==photos
-    $('restart-toggle').hidden=viewedPhotos!==photos
     $('passport-status').textContent=complete
       ? 'Passport complete · 5 of 5 chops'
       : `${viewedPhotos.size} of ${landmarks.length} chops collected`
@@ -662,40 +634,10 @@ async function main(){
       dialog.showModal()
     }
   }
-  $('voucher-postcards').onclick=()=>{
-    voucherDialog.close()
-    viewCurrentPassport()
-    if(!passport.open) passport.showModal()
-  }
-  const restartStatus=$('restart-status'), restartClose=restartDialog.querySelector('.close')
-  $('restart-toggle').onclick=()=>{
-    if(saving||passportRound.value||photos.size!==landmarks.length) return
-    restartStatus.textContent=''
-    restartDialog.showModal()
-  }
-  restartDialog.oncancel=event=>{if(restartSubmit.disabled) event.preventDefault()}
-  $('restart-form').onsubmit=async event=>{
-    event.preventDefault()
-    if(saving||restartSubmit.disabled||passportRound.value||photos.size!==landmarks.length) return
-    restartSubmit.disabled=restartClose.disabled=true
-    try {
-      const id=await archivePassport(archiveIds.length,landmarks)
-      archiveIds.push(id)
-      addPastPassport(id)
-      photos.clear()
-      nextStop=undefined
-      loadVoucher()
-      updatePassport()
-      restartDialog.close()
-      passport.close()
-      syncHud()
-      say('New passport started · 0 of 5 chops')
-      const target=openCamera.hidden?guide:openCamera
-      target.focus()
-    }catch{
-      restartStatus.textContent='Couldn’t start a new round. Reload and try again.'
-    }finally{
-      restartSubmit.disabled=restartClose.disabled=false
+  voucherDialog.onclose=()=>{
+    if(!paused()){
+      viewCurrentPassport()
+      passport.showModal()
     }
   }
   const guideSeenKey='pakat-mai-guide-seen'
@@ -714,7 +656,7 @@ async function main(){
       const blob=await response.blob()
       if(!blob.size) throw new Error('Postcard artwork is empty')
       const photo={id:landmark.id,blob,card:card.id}
-      await editPassport(round,photos=>photos.put(photo))
+      await savePhoto(photo,round)
       $('flash').classList.add('on')
       requestAnimationFrame(()=>requestAnimationFrame(()=>$('flash').classList.remove('on')))
       const earned=!photos.has(landmark.id)

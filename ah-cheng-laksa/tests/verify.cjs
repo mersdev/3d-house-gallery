@@ -233,28 +233,25 @@ async function play(touch) {
       console.log(`${label} · ${map.landmarks[index].name}`)
     }
     assert.ok(bridgeSightings > 0, 'Guided walk crossed a mapped bridge')
-    const downloadStory=page.getByRole('link',{name:'Download PNG'})
+    const sharePostcard=page.getByRole('button',{name:'Share Postcard'})
     await page.locator('#voucher-dialog[open]').waitFor()
     await page.locator('#voucher-name').fill('Aina Test')
     await page.locator('#voucher-phone').fill('012 000 0000')
-    await activate(page.getByRole('button',{name:'Save test signup'}))
-    assert.equal(await page.locator('#voucher-status').textContent(),'Test signup saved on this device.')
-    await activate(page.getByRole('button',{name:'Clear test signup'}))
-    await activate(page.getByRole('button',{name:'View postcards'}))
+    await activate(page.locator('#voucher').getByRole('button',{name:'Claim Voucher'}))
+    assert.equal(await page.locator('#voucher-status').textContent(),'Test claim saved on this device.')
+    await activate(page.getByRole('button',{name:'Close voucher signup'}))
     await page.locator('#passport[open]').waitFor()
-    await downloadStory.waitFor()
-    assert.deepEqual(await downloadStory.evaluate(async link=>{
-      const image=await createImageBitmap(await (await fetch(link.href)).blob())
-      const dimensions=[image.width,image.height]
-      image.close()
-      return dimensions
-    }),[1080,1920])
+    await page.locator('#share-postcard:not([disabled])').waitFor()
+    assert.deepEqual(await page.locator('#passport-rewards button').allTextContents(),['Claim Voucher','Share Postcard'])
     if(!touch){
+      await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true}))
       const download=page.waitForEvent('download')
-      await downloadStory.click()
+      await sharePostcard.click()
       const result=await download
-      assert.equal(result.suggestedFilename(),'pakat-mai-alor-setar-story.png')
-      if(snapshots) await result.saveAs(path.join(snapshots,'instagram-story.png'))
+      assert.equal(result.suggestedFilename(),'pakat-mai-alor-setar-postcard.png')
+      const png=fs.readFileSync(await result.path())
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1080,1920])
+      if(snapshots) await result.saveAs(path.join(snapshots,'shared-postcard.png'))
     }
     await page.reload()
     await page.waitForFunction(() => document.querySelector('#count').textContent === '5/5')
@@ -277,17 +274,20 @@ async function play(touch) {
       assertPostcard(photo,chosen.get(photo.id))
     }
     if (snapshots) await page.screenshot({path:path.join(snapshots,`${label}-passport.png`)})
-    await activate(page.getByRole('button',{name:'Start a new passport'}))
-    await activate(page.getByRole('button',{name:'Start new round',exact:true}))
-    await page.waitForFunction(()=>document.querySelector('#count').textContent==='0/5')
+    await page.evaluate(()=>{
+      localStorage.clear()
+      return new Promise((resolve,reject)=>{
+        const request=indexedDB.deleteDatabase('pakat-mai-alor-setar')
+        request.onsuccess=resolve
+        request.onerror=()=>reject(request.error)
+      })
+    })
+    await page.reload()
+    await page.locator('#quick-guide[open]').waitFor()
+    assert.equal(await page.locator('#count').textContent(),'0/5')
     assert.equal((await photoRecords(page)).length,0)
-    await activate(page.locator('#passport-toggle'))
-    await page.getByLabel('View passport').selectOption('1')
-    await page.locator('#photos figure > img').last().waitFor()
-    assert.equal(await page.locator('#photos figure > img').count(),5)
-    assert.equal(await page.locator('#voucher-toggle').isVisible(),false)
     assert.equal(errors.length,0,errors.map(String).join('\n'))
-    console.log(`${label} · cow ride, postcards, Story, reload and new passport`)
+    console.log(`${label} · cow ride, postcards, share, reload and site data reset`)
   } finally {
     await context.close()
   }

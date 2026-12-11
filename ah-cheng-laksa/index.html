@@ -88,31 +88,13 @@
         </select>
       </div>
       <ol id="photos" aria-label="Landmark postcards"></ol>
-      <section id="passport-rewards" aria-labelledby="story-title" hidden>
-        <div>
-          <h3 id="story-title">Instagram Story</h3>
-          <p id="story-status" role="status"></p>
+      <section id="passport-rewards" aria-label="Passport rewards" hidden>
+        <div class="reward-actions">
+          <button id="voucher-toggle" class="primary" type="button">Claim Voucher</button>
+          <button id="share-postcard" class="primary" type="button">Share Postcard</button>
         </div>
-        <div class="story-actions">
-          <a id="download-story" class="primary" download="pakat-mai-alor-setar-story.png" hidden>Download PNG</a>
-          <button id="share-story" class="quiet" type="button" hidden>Share image</button>
-          <button id="retry-story" class="quiet" type="button" hidden>Try again</button>
-          <button id="voucher-toggle" class="quiet" type="button">Voucher signup</button>
-          <button id="restart-toggle" class="quiet" type="button">Start a new passport</button>
-        </div>
+        <p id="share-status" role="status"></p>
       </section>
-    </dialog>
-
-    <dialog id="restart-passport" aria-labelledby="restart-title">
-      <div class="dialog-head">
-        <h2 id="restart-title">Start a new passport?</h2>
-        <form method="dialog"><button class="close" aria-label="Cancel new passport">×</button></form>
-      </div>
-      <p>Your completed postcards stay in Passport. Collect five landmarks in the new round to try another voucher signup.</p>
-      <form id="restart-form" class="voucher-actions" method="dialog">
-        <button id="restart-submit" class="primary" type="submit">Start new round</button>
-      </form>
-      <p id="restart-status" role="status"></p>
     </dialog>
 
     <dialog id="voucher-dialog" aria-labelledby="voucher-title">
@@ -120,20 +102,16 @@
         <h2 id="voucher-title">Thanks for exploring Alor Setar</h2>
         <form method="dialog"><button class="close" aria-label="Close voucher signup">×</button></form>
       </div>
-      <p>You collected all five chops. Try the signup we’d use to send your voucher.</p>
-      <p id="voucher-help"><strong>Prototype only.</strong> Don’t enter your real name or phone number. Sample details stay in this browser.</p>
-      <form id="voucher" method="dialog" aria-label="Prototype voucher signup" autocomplete="off">
+      <p>You collected all five chops. Enter sample details to try claiming a voucher.</p>
+      <form id="voucher" method="dialog" aria-label="Voucher claim" autocomplete="off">
         <label for="voucher-name">Name</label>
         <input id="voucher-name" type="text" placeholder="Aina Test" aria-describedby="voucher-help" maxlength="80" required>
         <label for="voucher-phone">Malaysian mobile number</label>
         <input id="voucher-phone" type="tel" placeholder="012 000 0000" aria-describedby="voucher-help" maxlength="30" required>
-        <div class="voucher-actions">
-          <button class="primary" type="submit">Save test signup</button>
-          <button id="voucher-postcards" class="quiet" type="button">View postcards</button>
-          <button id="voucher-remove" class="quiet" type="button" hidden>Clear test signup</button>
-        </div>
+        <button class="primary" type="submit">Claim Voucher</button>
         <p id="voucher-status" role="status"></p>
       </form>
+      <p id="voucher-help"><strong>Prototype only.</strong> Don’t enter your real name or phone number. Test details stay in this browser.</p>
     </dialog>
 
     <dialog id="quick-guide" aria-labelledby="guide-title">
@@ -144,7 +122,7 @@
       <ol class="guide-steps">
         <li><strong>Pick a landmark</strong><p>Tap a numbered map pin or select Ride there. The cow follows the route for you. Select Dismount or move to stop the ride.</p></li>
         <li><strong>Take a postcard</strong><p>At the gold marker, choose a postcard and tap Take Photo to earn a chop.</p></li>
-        <li><strong>Complete your passport</strong><p>Open Passport to see your postcards. Five chops let you save an Instagram Story and try the voucher signup.</p></li>
+        <li><strong>Complete your passport</strong><p>Open Passport to see your postcards. Collect five chops to share them and try claiming a voucher.</p></li>
       </ol>
       <p class="guide-controls">Walk with the joystick, arrow keys or WASD. Drag the view to look around.</p>
       <div class="guide-actions">
