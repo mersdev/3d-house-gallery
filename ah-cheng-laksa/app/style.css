@@ -303,8 +303,8 @@ dialog a { color: var(--accent); font-weight: 500 }
 #voucher-status:not(:empty), .reward-feedback p:not(:empty) { margin-top: 8px }
 #passport-rewards { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
 .reward-actions { display: flex; justify-content: space-between; gap: 8px }
-#voucher-toggle, #voucher > button { background: var(--wash) }
-#voucher-toggle:hover, #voucher > button:hover { background: var(--selected) }
+#voucher-toggle { background: var(--wash) }
+#voucher-toggle:hover { background: var(--selected) }
 #share-postcard { margin-left: auto }
 #share-postcard:disabled { opacity: .66; cursor: wait }
 .reward-feedback { display: flex; flex-wrap: wrap; column-gap: 16px }
