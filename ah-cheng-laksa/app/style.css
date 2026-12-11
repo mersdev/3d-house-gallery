@@ -1,18 +1,17 @@
 /* UI polish applies unslop by Damir Sokolovsky (@heydamir), CC BY 4.0. */
 :root {
-  color-scheme: light;
-  --paper: #fff;
-  --wash: #f6f5f5;
-  --line: #e4e2e2;
-  --ink: #0a0a0a;
-  --muted: #414042;
-  --accent: #ed1d24;
-  --accent-dark: #d71920;
-  --accent-hover: #b9121a;
-  --accent-wash: #fff0f0;
+  color-scheme: dark;
+  --surface: #621614;
+  --wash: #7e2220;
+  --line: #c8a981;
+  --ink: #fff7ec;
+  --muted: #e9cfae;
+  --accent: #e3daa2;
+  --accent-hover: #ede8b4;
+  --selected: #952a28;
   --gutter: clamp(12px, 2.5vw, 34px);
   --header: 84px;
-  --lift: 0 4px 16px #41404226;
+  --lift: 0 4px 16px #2c0c0b40;
   font: 400 14px/1.45 system-ui, sans-serif;
   color: var(--ink);
 }
@@ -23,7 +22,7 @@ h1, h2, h3, p { margin: 0 }
 button, a { -webkit-tap-highlight-color: transparent }
 button { font: inherit; cursor: pointer }
 button:focus-visible, a:focus-visible, summary:focus-visible, #photos:focus-visible {
-  outline: 2px solid var(--accent-dark);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 [hidden] { display: none !important }
@@ -46,12 +45,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible, #photos:focus-visi
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--paper);
+  background: var(--surface);
   border-bottom: 2px solid var(--accent);
 }
 .brand, .top-actions { display: flex; align-items: center; gap: 12px }
 .brand-seal { display: block; flex: none; width: 56px; height: 56px; border-radius: 50% }
-h1, h2, h3 { color: var(--accent-dark) }
 h1 { font: 700 clamp(22px, 3.1vw, 42px)/1.05 Georgia, serif; letter-spacing: -.035em }
 h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
 .quiet, .primary, .close {
@@ -61,7 +59,7 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
   border-radius: 8px;
   font: 600 13px/1.2 system-ui, sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--surface);
   transition: background-color .16s ease-out, border-color .16s ease-out;
 }
 .quiet:hover, .close:hover { background: var(--wash) }
@@ -70,14 +68,13 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--accent-dark);
-  color: white;
-  border-color: var(--accent-dark);
+  background: var(--accent);
+  color: var(--surface);
 }
-.primary:hover, #guide:hover { background: var(--accent-hover); border-color: var(--accent-hover) }
+.primary:hover, #guide:hover { background: var(--accent-hover) }
 #passport-toggle { display: inline-flex; align-items: center; gap: 8px }
 .passport-icon { display: grid; place-items: center; width: 12px; height: 15px; border: 1px solid; border-radius: 2px; font-size: 9px }
-#count { padding: 3px 6px; border-radius: 3px; background: var(--accent-wash); color: var(--accent-dark); font-weight: 600; font-variant-numeric: tabular-nums }
+#count { padding: 3px 6px; border-radius: 3px; background: var(--selected); color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums }
 
 .mission {
   position: absolute;
@@ -88,7 +85,7 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
   align-items: center;
   gap: 16px;
   padding: 12px;
-  background: var(--paper);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--lift);
@@ -109,16 +106,16 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
   flex: none;
   width: 32px;
   height: 36px;
-  border: 1px dashed var(--accent);
+  border: 1px dashed var(--line);
   border-radius: 6px;
-  background: var(--accent-wash);
-  color: var(--accent-dark);
+  background: var(--selected);
+  color: var(--accent);
   font-size: 20px;
 }
 .photo-mode .mission-actions { display: none }
 .photo-mode .mission h2 { margin-block: 1px; font-size: clamp(18px, 2vw, 22px); font-weight: 700 }
 .photo-mode #mission-label { font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase }
-.ride-mode #guide { color: var(--ink); background: var(--paper); border-color: var(--line) }
+.ride-mode #guide { color: var(--ink); background: var(--surface) }
 .ride-mode #guide:hover { background: var(--wash) }
 
 .map {
@@ -129,7 +126,7 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface);
   box-shadow: var(--lift);
 }
 .map-head, .map-foot {
@@ -159,16 +156,16 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
   padding: 0;
   font: 600 11px system-ui, sans-serif;
 }
-.pin span { width: 20px; height: 20px; display: grid; place-items: center; background: var(--muted); border: 1px solid var(--paper); border-radius: 50% }
+.pin span { width: 20px; height: 20px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--ink); border-radius: 50% }
 .pin.done span { background: #32634f }
-.pin:hover span, .pin[aria-pressed=true] span { background: var(--accent-dark) }
+.pin:hover span, .pin[aria-pressed=true] span { background: var(--accent); color: var(--surface); border-color: var(--surface) }
 
 .lower-controls { position: absolute; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); white-space: nowrap }
-#keys { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--muted); font-size: 11px }
+#keys { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 11px }
 kbd { display: inline-grid; place-items: center; background: var(--wash); border: 1px solid var(--line); border-radius: 4px; margin: 0 1px; width: 16px; height: 20px; font-size: 11px }
 #keys span { margin-left: 4px }
 #character-toggle { position: absolute; right: var(--gutter); bottom: max(20px, env(safe-area-inset-bottom)) }
-#character-toggle[aria-pressed=true] { border-color: var(--accent); color: var(--accent-dark) }
+#character-toggle[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--selected) }
 .ride-mode #character-toggle, .photo-mode #character-toggle, .photo-mode #keys, .photo-mode #joystick { display: none }
 #joystick {
   display: none;
@@ -179,10 +176,10 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
   height: 92px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: #ffffffdb;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
   touch-action: none;
 }
-#stick { position: absolute; inset: 50% auto auto 50%; margin: -20px; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); border: 2px solid var(--paper); pointer-events: none }
+#stick { position: absolute; inset: 50% auto auto 50%; margin: -20px; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); pointer-events: none }
 
 .camera-controls {
   position: absolute;
@@ -196,8 +193,8 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--paper);
-  box-shadow: 0 12px 40px #41404246;
+  background: var(--surface);
+  box-shadow: 0 12px 40px #2c0c0b66;
 }
 .photo-mode #world { inset: 0; height: 100%; filter: brightness(.72) }
 .viewfinder { position: relative; display: grid; place-items: center; aspect-ratio: 8/5; overflow: hidden; border-radius: 8px; background: var(--wash) }
@@ -216,11 +213,11 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
   border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--muted);
-  background: var(--paper);
+  background: var(--surface);
   font: 650 11px/1.1 system-ui, sans-serif;
 }
 .postcard-option:hover { background: var(--wash) }
-.postcard-option[aria-pressed=true] { background: var(--accent-wash); color: var(--accent-dark); border-color: var(--accent) }
+.postcard-option[aria-pressed=true] { background: var(--selected); color: var(--accent); border-color: var(--accent) }
 .menu-icon {
   width: clamp(32px, 7vw, 46px);
   aspect-ratio: 1;
@@ -245,15 +242,15 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
   max-width: calc(100% - 24px);
   padding: 8px 12px;
   border-radius: 8px;
-  background: var(--paper);
+  background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: var(--lift);
   text-align: center;
   pointer-events: none;
 }
-#flash { position: absolute; z-index: 3; inset: 0; background: var(--paper); opacity: 0; pointer-events: none; transition: opacity .16s ease-out }
+#flash { position: absolute; z-index: 3; inset: 0; background: white; opacity: 0; pointer-events: none; transition: opacity .16s ease-out }
 #flash.on { opacity: .3; transition: none }
-.loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--paper); padding: 24px; text-align: center; z-index: 5 }
+.loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--surface); padding: 24px; text-align: center; z-index: 5 }
 
 dialog {
   width: min(576px, calc(100% - 24px));
@@ -263,15 +260,15 @@ dialog {
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: var(--paper);
+  background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 16px 48px #41404236;
+  box-shadow: 0 16px 48px #2c0c0b66;
 }
-dialog::backdrop { background: #4140427d }
+dialog::backdrop { background: #2c0c0b99 }
 #passport { width: min(1200px, calc(100% - 2 * var(--gutter))); padding: 24px 24px 16px }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px }
 .dialog-head h2 { margin-top: 4px; font: 400 clamp(26px, 4vw, 46px)/1.08 Georgia, serif; letter-spacing: -.025em }
-dialog a { color: var(--accent-dark); font-weight: 500 }
+dialog a { color: var(--accent); font-weight: 500 }
 #passport-status { color: var(--muted); font-variant-numeric: tabular-nums }
 #story {
   display: grid;
@@ -287,7 +284,7 @@ dialog a { color: var(--accent-dark); font-weight: 500 }
 .story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
 .story-actions a { text-decoration: none }
 #story-preview { grid-column: 1 / -1 }
-#story-preview summary { width: fit-content; cursor: pointer; font-size: 13px; color: var(--accent-dark) }
+#story-preview summary { width: fit-content; cursor: pointer; font-size: 13px; color: var(--accent) }
 #story-image { display: block; width: min(100%, 272px); height: auto; margin-top: 12px; border-radius: 8px }
 
 #photos {
@@ -304,7 +301,7 @@ dialog a { color: var(--accent-dark); font-weight: 500 }
   scrollbar-width: thin;
   scrollbar-color: var(--muted) transparent;
 }
-.photo { min-width: 0; overflow: hidden; scroll-snap-align: start; background: var(--paper); border: 1px solid var(--line); border-radius: 8px }
+.photo { min-width: 0; overflow: hidden; scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 8px }
 .photo figure { display: grid; grid-template-rows: auto 1fr; height: 100%; margin: 0 }
 .photo figure > img, .photo-blank { display: block; width: 100%; aspect-ratio: 8/5; object-fit: contain; background: var(--wash) }
 .photo-blank { display: grid; place-items: center; color: var(--muted); font: 400 16px Georgia, serif }

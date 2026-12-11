@@ -55,7 +55,7 @@ function say(message,wait=3200) {
 
 function buildMinimap(map,onSelect) {
   const canvas=$('mini'), context=canvas.getContext('2d')
-  const routeColor=getComputedStyle(canvas).getPropertyValue('--accent-dark').trim()
+  const routeColor=getComputedStyle(canvas).getPropertyValue('--surface').trim()
   const backdrop=document.createElement('canvas')
   backdrop.width=canvas.width=620
   backdrop.height=canvas.height=500

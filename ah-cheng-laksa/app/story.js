@@ -4,18 +4,17 @@ export async function createStory(photos) {
   canvas.height=1920
   const ctx=canvas.getContext('2d')
   const style=getComputedStyle(document.documentElement)
-  const paper=style.getPropertyValue('--paper').trim()
-  const charcoal=style.getPropertyValue('--muted').trim()
-  const red=style.getPropertyValue('--accent').trim()
-  const darkRed=style.getPropertyValue('--accent-dark').trim()
-  ctx.fillStyle=paper
+  const surface=style.getPropertyValue('--surface').trim()
+  const ink=style.getPropertyValue('--ink').trim()
+  const gold=style.getPropertyValue('--accent').trim()
+  ctx.fillStyle=surface
   ctx.fillRect(0,0,1080,1920)
-  ctx.strokeStyle=red
+  ctx.strokeStyle=gold
   ctx.lineWidth=4
   ctx.strokeRect(39,47,1002,1826)
   ctx.lineWidth=2
 
-  function text(value,x,y,font,color=charcoal) {
+  function text(value,x,y,font,color=ink) {
     ctx.font=font
     ctx.fillStyle=color
     ctx.textAlign='center'
@@ -32,8 +31,8 @@ export async function createStory(photos) {
   ctx.drawImage(logo,462,185,156,156)
   ctx.restore()
 
-  text('Pakat Mai Alor Setar',540,410,'bold 79px Georgia',red)
-  text('MY PHOTO PASSPORT',540,467,'bold 24px sans-serif',darkRed)
+  text('Pakat Mai Alor Setar',540,410,'bold 79px Georgia')
+  text('MY PHOTO PASSPORT',540,467,'bold 24px sans-serif',gold)
   ctx.beginPath()
   ctx.moveTo(174,461)
   ctx.lineTo(382,461)
@@ -55,11 +54,11 @@ export async function createStory(photos) {
     text(name,x+width/2,y+height+38,'bold 25px sans-serif')
   }
 
-  ctx.fillStyle=darkRed
+  ctx.fillStyle=gold
   ctx.beginPath()
   ctx.roundRect(345,1618,390,60,30)
   ctx.fill()
-  text('5 CHOPS COLLECTED',540,1657,'bold 25px sans-serif',paper)
+  text('5 CHOPS COLLECTED',540,1657,'bold 25px sans-serif',surface)
   text('Ah Cheng Laksa  ·  Since 1960',540,1728,'22px sans-serif')
   return new Promise((resolve,reject)=>canvas.toBlob(
     blob=>blob?resolve(blob):reject(new Error('Story image could not be encoded')), 'image/png'))
