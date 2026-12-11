@@ -62,7 +62,6 @@
     <div class="lower-controls">
       <p id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> <span>Move · Drag to look</span> / <kbd>Q</kbd><kbd>E</kbd></p>
     </div>
-    <button id="character-toggle" class="quiet" type="button" aria-label="Character" aria-pressed="false">Character off</button>
     <div id="joystick" aria-label="Drag to move" role="group"><div id="stick"></div></div>
     <p id="notice" role="status"></p>
 
@@ -74,6 +73,17 @@
         <form method="dialog"><button class="close" aria-label="Close passport">×</button></form>
       </div>
       <p id="passport-status">0 of 5 chops collected</p>
+      <form id="voucher" method="dialog" aria-labelledby="voucher-title" hidden>
+        <h3 id="voucher-title">Voucher signup (beta)</h3>
+        <p id="voucher-help">Enter a Malaysian mobile number to test voucher signup. Your number is saved in this browser for testing only.</p>
+        <div class="voucher-fields">
+          <label for="voucher-phone">Mobile number</label>
+          <input id="voucher-phone" type="tel" autocomplete="tel" placeholder="012 345 6789" aria-describedby="voucher-help" maxlength="30" required>
+          <button class="primary" type="submit">Save test number</button>
+          <button id="voucher-remove" class="quiet" type="button" hidden>Remove number</button>
+        </div>
+        <p id="voucher-status" role="status"></p>
+      </form>
       <section id="story" aria-labelledby="story-title" hidden>
         <div>
           <h3 id="story-title">Your Instagram Story</h3>

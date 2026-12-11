@@ -21,7 +21,7 @@ body { margin: 0; background: #a7d5e3; overflow: hidden }
 h1, h2, h3, p { margin: 0 }
 button, a { -webkit-tap-highlight-color: transparent }
 button { font: inherit; cursor: pointer }
-button:focus-visible, a:focus-visible, summary:focus-visible, #photos:focus-visible {
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, #photos:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -164,9 +164,7 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
 #keys { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 11px }
 kbd { display: inline-grid; place-items: center; background: var(--wash); border: 1px solid var(--line); border-radius: 4px; margin: 0 1px; width: 16px; height: 20px; font-size: 11px }
 #keys span { margin-left: 4px }
-#character-toggle { position: absolute; right: var(--gutter); bottom: max(20px, env(safe-area-inset-bottom)) }
-#character-toggle[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--selected) }
-.ride-mode #character-toggle, .photo-mode #character-toggle, .photo-mode #keys, .photo-mode #joystick { display: none }
+.photo-mode #keys, .photo-mode #joystick { display: none }
 #joystick {
   display: none;
   position: absolute;
@@ -270,6 +268,20 @@ dialog::backdrop { background: #2c0c0b99 }
 .dialog-head h2 { margin-top: 4px; font: 400 clamp(26px, 4vw, 46px)/1.08 Georgia, serif; letter-spacing: -.025em }
 dialog a { color: var(--accent); font-weight: 500 }
 #passport-status { color: var(--muted); font-variant-numeric: tabular-nums }
+#voucher { margin-top: 16px }
+#voucher-help, #voucher-status { color: var(--muted) }
+.voucher-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+#voucher-phone {
+  width: min(100%, 210px);
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--ink);
+  font: inherit;
+}
+#voucher-status:not(:empty) { margin-top: 4px }
 #story {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -316,7 +328,6 @@ dialog a { color: var(--accent); font-weight: 500 }
 @media (pointer: coarse), (any-pointer: coarse) {
   #joystick { display: block }
   #keys { display: none }
-  #character-toggle { bottom: calc(max(24px, env(safe-area-inset-bottom)) + 104px) }
 }
 @media (max-width: 870px) {
   #photos { grid-auto-columns: clamp(160px, 54vw, 216px) }

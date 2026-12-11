@@ -6,6 +6,11 @@ import {createStory} from './story.js'
 
 const $=id=>document.getElementById(id)
 const loading=$('loading')
+const walkSpeed=5, rideSpeed=22
+function turnToward(current,target,seconds,speed){
+  const turn=target-current
+  return current+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-seconds*speed))
+}
 const landmarkSlug=name=>name.toLowerCase().replace(/[’']/g,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
 const postcardUrl=card=>`./asset/postcard/${landmarkSlug(card.landmark)}/${card.file}`
 const postcardLandmark=landmark=>landmark.kind==='house'?'Mahathir’s Birthplace':landmark.name
@@ -154,7 +159,6 @@ async function main(){
   scene.add(sun,sun.target)
   buildScenery(scene,map,(x,z)=>nav.walkable([x,z],true))
   const {explorer,top,legs,arms,shadow}=makeExplorer(scene)
-  explorer.visible=false
   const mount=makeFarmCow(scene)
   for(const lm of landmarks){
     const {marker}=makeMarker(scene)
@@ -165,13 +169,15 @@ async function main(){
   const player=worldPoint(tower,tower.doorX,tower.photo+12), region=1.45
   let eye=nav.groundHeight(player)+explorerHeight-.08
   let yaw=tower.angle+Math.PI, pitch=.035, guided, path=[], active, focus, nextStop, saving=false, cameraOpen=false
-  let rideYaw=yaw, characterVisible=false
+  let rideYaw=yaw, walkYaw=yaw, moveYaw, followWalk=false
+  explorer.rotation.y=walkYaw
   let w=0,h=0,dirtyMap=true,lastHudState
   const shutter=$('shutter')
   const guide=$('guide')
   const openCamera=$('open-camera'), closeCamera=$('close-camera'), postcardChoice=$('postcard-choice')
   const preview=$('postcard-preview'), previewStatus=$('preview-status')
   const passport=$('passport'), campaign=$('campaign')
+  const voucher=$('voucher'), phone=$('voucher-phone'), voucherStatus=$('voucher-status'), removeNumber=$('voucher-remove')
   const paused=()=>passport.open||campaign.open
   const photos=new Map()
   const cardsById=new Map(postcards.map(card=>[card.id,card]))
@@ -294,9 +300,52 @@ async function main(){
   }
 
   const minimap=buildMinimap(map,select)
+  const voucherKey='pakat-mai-beta-voucher-phone'
+  try {
+    phone.value=localStorage.getItem(voucherKey)||''
+    if(phone.value){
+      removeNumber.hidden=false
+      voucherStatus.textContent='Test number saved.'
+    }
+  }catch{
+    voucherStatus.textContent='This browser could not read a saved test number.'
+  }
+  phone.oninput=()=>phone.setCustomValidity('')
+  voucher.onsubmit=event=>{
+    event.preventDefault()
+    if(photos.size!==landmarks.length) return
+    const number=phone.value.replace(/[\s().-]/g,'').replace(/^(?:\+?60|0)(?=1)/,'+60')
+    if(!/^\+601\d{8,9}$/.test(number)){
+      phone.setCustomValidity('Enter a Malaysian mobile number, such as 012 345 6789.')
+      phone.reportValidity()
+      return
+    }
+    try {
+      localStorage.setItem(voucherKey,number)
+      phone.value=number
+      removeNumber.hidden=false
+      voucherStatus.textContent='Test number saved.'
+    }catch{
+      voucherStatus.textContent='This browser could not save the test number.'
+    }
+  }
+  removeNumber.onclick=()=>{
+    try {
+      localStorage.removeItem(voucherKey)
+      phone.value=''
+      phone.setCustomValidity('')
+      removeNumber.hidden=true
+      voucherStatus.textContent='Test number removed.'
+      phone.focus()
+    }catch{
+      voucherStatus.textContent='This browser could not remove the test number.'
+    }
+  }
   function updatePassport(){
+    const complete=photos.size===landmarks.length
     $('count').textContent=`${photos.size}/${landmarks.length}`
-    $('passport-status').textContent=photos.size===landmarks.length
+    voucher.hidden=!complete
+    $('passport-status').textContent=complete
       ? 'Passport complete · 5 of 5 chops'
       : `${photos.size} of ${landmarks.length} chops collected`
     for(const [index,landmark] of landmarks.entries()){
@@ -344,6 +393,7 @@ async function main(){
       return
     }
     cameraOpen=false
+    followWalk=false
     if(!guided){rideYaw=yaw;pitch=.035}
     guided=landmark
     path=next
@@ -351,12 +401,14 @@ async function main(){
     syncHud()
   }
   function stopGuide(){
+    if(guided) walkYaw=rideYaw
     guided=undefined
     path=[]
     dirtyMap=true
   }
   function startCamera(landmark){
     stopGuide()
+    followWalk=false
     active=landmark
     pressed.clear()
     releaseStick()
@@ -423,6 +475,7 @@ async function main(){
   function releaseStick(){
     pointer=null
     stick=[0,0]
+    moveYaw=undefined
     $('stick').style.transform=''
   }
   function updateStick(event) {
@@ -447,6 +500,12 @@ async function main(){
   window.addEventListener('blur',()=>{pressed.clear();releaseStick()})
   const world=$('world')
   let lookPointer=null, lookX=0, lookY=0
+  function turnView(amount){
+    yaw+=amount
+    if(moveYaw!==undefined) moveYaw+=amount
+    followWalk=false
+    dirtyMap=true
+  }
   world.onpointerdown=event=>{
     if(cameraOpen||lookPointer!==null||event.button!==0) return
     lookPointer=event.pointerId
@@ -456,22 +515,15 @@ async function main(){
   }
   world.onpointermove=event=>{
     if(event.pointerId!==lookPointer) return
-    yaw-=(event.clientX-lookX)*.006
+    turnView(-(event.clientX-lookX)*.006)
     pitch=Math.max(-1.15,Math.min(1.15,pitch-(event.clientY-lookY)*.006))
     lookX=event.clientX
     lookY=event.clientY
-    dirtyMap=true
   }
   world.onlostpointercapture=()=>{lookPointer=null}
   guide.onclick=()=>{if(guided){stopGuide();syncHud()}else if(focus) select(focus)}
   openCamera.onclick=()=>{if(active) select(active)}
   closeCamera.onclick=()=>{if(!saving){cameraOpen=false;syncHud();openCamera.focus()}}
-  const characterToggle=$('character-toggle')
-  characterToggle.onclick=()=>{
-    characterVisible=!characterVisible
-    characterToggle.setAttribute('aria-pressed',String(characterVisible))
-    characterToggle.textContent=characterVisible?'Character on':'Character off'
-  }
   for(const [button,dialog] of [[$('passport-toggle'),passport],[$('campaign-toggle'),campaign]]){
     button.onclick=()=>{
       pressed.clear()
@@ -520,19 +572,20 @@ async function main(){
     const vector=stick.slice()
     for(const code of pressed){
       if(turns[code]){
-        yaw+=turns[code]*1.8*seconds
-        dirtyMap=true
+        turnView(turns[code]*1.8*seconds)
       }else{
         vector[0]+=moves[code][0]
         vector[1]+=moves[code][1]
       }
     }
     const length=Math.hypot(...vector)
+    if(length<=.13) moveYaw=undefined
     if(length>.13){
       if(guided) stopGuide()
-      const speed=landmarks.some(lm=>distance(player,lm.center)<65)?5:18
-      const stride=speed*seconds/Math.max(1,length)
-      const sin=Math.sin(yaw), cos=Math.cos(yaw)
+      const stride=walkSpeed*seconds/Math.max(1,length)
+      // Keep held movement steady while the third-person camera turns to follow it.
+      const direction=moveYaw??=yaw
+      const sin=Math.sin(direction), cos=Math.cos(direction)
       const x=player[0]-(vector[0]*cos+vector[1]*sin)*stride
       const z=player[1]+(vector[0]*sin-vector[1]*cos)*stride
       if(nav.canWalk(player,[x,z])) player.splice(0,2,x,z)
@@ -541,8 +594,7 @@ async function main(){
       dirtyMap=true
     }else if(path.length){
       const old=player.slice()
-      const nearest=Math.min(...landmarks.map(lm=>distance(player,lm.spot)))
-      let remaining=Math.min(34,5+Math.max(0,nearest-16)*1.5)*seconds
+      let remaining=rideSpeed*seconds
       while(path.length && remaining>0){
         const next=path[0],gap=distance(player,next)
         if(gap<=remaining){
@@ -562,11 +614,9 @@ async function main(){
         startCamera(guided)
       }else if(distance(old,player)>.005){
         const heading=Math.atan2(player[0]-old[0],player[1]-old[1])
-        const turn=heading-rideYaw
-        rideYaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-seconds*9))
+        rideYaw=turnToward(rideYaw,heading,seconds,9)
         if(lookPointer===null){
-          const pan=heading-yaw
-          yaw+=Math.atan2(Math.sin(pan),Math.cos(pan))*(1-Math.exp(-seconds*5))
+          yaw=turnToward(yaw,heading,seconds,5)
           pitch*=Math.exp(-seconds*3)
         }
       }
@@ -576,23 +626,17 @@ async function main(){
   function cameraPose(seconds=0){
     const targetEye=nav.groundHeight(player)+explorerHeight-.08
     eye+=(targetEye-eye)*(1-Math.exp(-seconds*20))
-    const level=Math.cos(pitch)
     const x=Math.sin(yaw), z=Math.cos(yaw)
-    if(explorer.visible){
-      const side=guided?.77:0
-      const rearOf=d=>[player[0]-d*(x+z*side),player[1]-d*(z-x*side)]
-      const distances=guided?[5.4,4.6,3.7,2.7,1.8,.9]:[4.8,3.8,2.8,1.8,.9]
-      const trail=distances.find(d=>nav.canWalk(player,rearOf(d)))||0
-      const rear=rearOf(trail)
-      const close=trail<1.8
-      const aim=(close?.65:3.5)*level
-      const lift=guided?.64:0
-      camera.position.set(rear[0],Math.max(eye+lift+(close?1.65:.95),nav.groundHeight(rear)+.8),rear[1])
-      camera.lookAt(player[0]+x*aim,eye+lift-.48+Math.sin(pitch)*3.35,player[1]+z*aim)
-      return
-    }
-    camera.position.set(player[0],eye,player[1])
-    camera.lookAt(player[0]+x*level,eye+Math.sin(pitch),player[1]+z*level)
+    const side=guided?.77:0
+    const rearOf=d=>[player[0]-d*(x+z*side),player[1]-d*(z-x*side)]
+    const distances=guided?[5.4,4.6,3.7,2.7,1.8,.9]:[4.8,3.8,2.8,1.8,.9]
+    const trail=distances.find(d=>nav.canWalk(player,rearOf(d)))||0
+    const rear=rearOf(trail)
+    const close=trail<1.8
+    const aim=(close?.65:3.5)*Math.cos(pitch)
+    const lift=guided?.64:0
+    camera.position.set(rear[0],Math.max(eye+lift+(close?1.65:.95),nav.groundHeight(rear)+.8),rear[1])
+    camera.lookAt(player[0]+x*aim,eye+lift-.48+Math.sin(pitch)*3.35,player[1]+z*aim)
   }
 
   let previous=performance.now(), walkPhase=0, ridePhase=0
@@ -623,34 +667,43 @@ async function main(){
     syncHud()
     const riding=!!guided
     mount.cow.visible=riding
-    explorer.visible=riding||characterVisible
-    if(explorer.visible){
-      const moved=distance(old,player)
-      walkPhase+=moved*5.5
-      if(moved>.003) ridePhase+=seconds*7
-      const moving=moved>.003&&!reduced
-      const swing=moving&&!riding?Math.sin(walkPhase)*.52:0
-      const trot=moving&&riding?Math.sin(ridePhase):0
-      const rise=Math.abs(trot)*.035
-      const ground=nav.groundHeight(player)
-      if(riding){
-        mount.cow.position.set(player[0],ground,player[1])
-        mount.cow.rotation.y=rideYaw
-        mount.body.position.y=rise
-        mount.head.rotation.x=trot*.065
-        mount.tail.rotation.z=trot*.21
-        for(const [i,leg] of mount.legs.entries()) leg.rotation.x=trot*(i===0||i===3?.43:-.43)
+    const moved=distance(old,player)
+    if(!riding && moved>.003 && !cameraOpen){
+      walkYaw=Math.atan2(player[0]-old[0],player[1]-old[1])
+      followWalk=lookPointer===null&&!pressed.has('KeyQ')&&!pressed.has('KeyE')
+    }
+    if(!riding && followWalk && !paused()){
+      const nextYaw=turnToward(yaw,walkYaw,seconds,10)
+      followWalk=Math.abs(nextYaw-yaw)>.0003
+      if(followWalk){
+        yaw=nextYaw
+        dirtyMap=true
       }
-      shadow.visible=!riding
-      explorer.position.set(player[0],ground+(riding?mount.seat+rise:0),player[1])
-      explorer.rotation.y=riding?rideYaw:yaw
-      top.position.y=-explorerSole+.11*Math.abs(swing)
-      for(const [i,leg] of legs.entries()){
-        const side=i===0?-1:1
-        leg.position.x=side*(riding?1.05:.55)
-        leg.rotation.set(riding?-.85:side*-swing,0,riding?side*.29:0)
-        arms[i].rotation.x=riding?-.8:side*swing
-      }
+    }
+    walkPhase+=moved*5.5
+    if(moved>.003) ridePhase+=seconds*7
+    const moving=moved>.003&&!reduced
+    const swing=moving&&!riding?Math.sin(walkPhase)*.52:0
+    const trot=moving&&riding?Math.sin(ridePhase):0
+    const rise=Math.abs(trot)*.035
+    const ground=nav.groundHeight(player)
+    if(riding){
+      mount.cow.position.set(player[0],ground,player[1])
+      mount.cow.rotation.y=rideYaw
+      mount.body.position.y=rise
+      mount.head.rotation.x=trot*.065
+      mount.tail.rotation.z=trot*.21
+      for(const [i,leg] of mount.legs.entries()) leg.rotation.x=trot*(i===0||i===3?.43:-.43)
+    }
+    shadow.visible=!riding
+    explorer.position.set(player[0],ground+(riding?mount.seat+rise:0),player[1])
+    explorer.rotation.y=riding?rideYaw:turnToward(explorer.rotation.y,walkYaw,seconds,15)
+    top.position.y=-explorerSole+.11*Math.abs(swing)
+    for(const [i,leg] of legs.entries()){
+      const side=i===0?-1:1
+      leg.position.x=side*(riding?1.05:.55)
+      leg.rotation.set(riding?-.85:side*-swing,0,riding?side*.29:0)
+      arms[i].rotation.x=riding?-.8:side*swing
     }
     cameraPose(seconds)
     if(Math.hypot(player[0]-shadowX,player[1]-shadowZ)>46){

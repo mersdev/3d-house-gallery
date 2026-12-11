@@ -117,13 +117,7 @@ async function play(touch) {
       }
     }
     assert.equal(await page.locator('#keys').isVisible(),!touch)
-    const character=page.getByRole('button',{name:'Character',exact:true})
-    assert.equal(await character.getAttribute('aria-pressed'),'false')
-    await activate(character)
-    assert.equal(await character.getAttribute('aria-pressed'),'true')
-    if(snapshots) await page.screenshot({path:path.join(snapshots,`${label}-character.png`)})
-    await activate(character)
-    assert.equal(await character.getAttribute('aria-pressed'),'false')
+    assert.equal(await page.locator('#character-toggle').count(),0)
     await walk('KeyW',0,-40,()=>shutter.waitFor({timeout:12000}))
     await activate(page.getByRole('button',{name:'Close camera'}))
     await page.getByRole('button',{name:'Open camera',exact:true}).waitFor()
@@ -132,7 +126,6 @@ async function play(touch) {
     assert.equal(await pins.nth(4).getAttribute('aria-pressed'), 'true')
     await page.locator('#game.ride-mode').waitFor()
     assert.ok(await page.getByRole('button',{name:'Dismount and cancel the ride'}).isVisible())
-    assert.equal(await character.isVisible(),false)
     if(snapshots) await page.screenshot({path:path.join(snapshots,`${label}-ride.png`)})
     const before = await playerPoint(page)
     await walk('ArrowRight',26,0,()=>page.waitForTimeout(650))
@@ -140,7 +133,6 @@ async function play(touch) {
     assert.ok(Math.hypot(after[0] - before[0],after[1] - before[1]) > .65, 'Manual controls moved the player')
     assert.equal(await pins.nth(4).getAttribute('aria-pressed'), 'false')
     assert.equal(await page.locator('#game.ride-mode').count(),0)
-    assert.equal(await character.getAttribute('aria-pressed'),'false')
     assert.equal(await shutter.isVisible(), false)
 
     let bridgeSightings = 0
@@ -287,10 +279,10 @@ async function play(touch) {
 
 ;(async()=>{
   try {
-    const {makeNavigation} = await import('./navigation.js')
-    const {withLandmarkLayouts,localPoint,worldPoint} = await import('./landmark-layouts.js')
+    const {makeNavigation} = await import('../app/navigation.js')
+    const {withLandmarkLayouts,localPoint,worldPoint} = await import('../app/landmark-layouts.js')
     map=withLandmarkLayouts(require('../data/alor-setar.json'))
-    const {makeExplorer,landmarkHeights} = await import('./scenery.js')
+    const {makeExplorer,landmarkHeights} = await import('../app/scenery.js')
     const {Scene,Box3} = await import('../vendor/three.module.js')
     const {explorer,top}=makeExplorer(new Scene())
     explorer.updateMatrixWorld(true)
