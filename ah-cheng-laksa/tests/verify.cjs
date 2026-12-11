@@ -244,7 +244,10 @@ async function play(touch) {
     await page.locator('#share-postcard:not([disabled])').waitFor()
     assert.deepEqual(await page.locator('#passport-rewards button').allTextContents(),['Claim Voucher','Share Postcard'])
     if(!touch){
-      await page.evaluate(()=>Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true}))
+      await page.evaluate(()=>Object.defineProperties(navigator,{
+        canShare:{value:()=>true,configurable:true},
+        share:{value:async()=>{throw new DOMException('Share menu closed','AbortError')},configurable:true}
+      }))
       const download=page.waitForEvent('download')
       await sharePostcard.click()
       const result=await download
@@ -262,11 +265,14 @@ async function play(touch) {
     assert.equal(await page.locator('#photos figure > img').count(),5)
     assert.equal(await page.locator('#photos .chop img[src="asset/logo.png"]').count(),5)
     const gallery=await page.locator('#photos').evaluate(row=>{
-      const cards=[...row.children].map(card=>card.getBoundingClientRect())
-      const singleRow=cards.every((card,index)=>card.top===cards[0].top&&(!index||card.left>cards[index-1].left))
-      return {singleRow,overflow:row.scrollWidth-row.clientWidth}
+      const rows=new Map()
+      for(const card of row.children){
+        const top=card.getBoundingClientRect().top
+        rows.set(top,(rows.get(top)||0)+1)
+      }
+      return {rows:[...rows.values()],overflow:row.scrollWidth-row.clientWidth}
     })
-    assert.equal(gallery.singleRow,!touch,'The postcards wrap on a narrow viewport')
+    assert.deepEqual(gallery.rows,touch?[2,2,1]:[3,2],'The postcards wrap at the expected widths')
     assert.ok(gallery.overflow<=1,'All postcards are reachable without horizontal scrolling')
     const records = await photoRecords(page)
     assert.equal(records.length,5)

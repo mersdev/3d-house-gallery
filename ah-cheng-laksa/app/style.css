@@ -303,18 +303,21 @@ dialog a { color: var(--accent); font-weight: 500 }
 #voucher-status:not(:empty), #share-status:not(:empty) { margin-top: 8px }
 #passport-rewards { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
 .reward-actions { display: flex; justify-content: space-between; gap: 8px }
-#share-postcard { margin-left: auto }
+#share-postcard { margin-left: auto; background: var(--wash) }
+#share-postcard:hover { background: var(--selected) }
 #share-postcard:disabled { opacity: .66; cursor: wait }
+#share-status { text-align: right }
 
 #photos {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.photo { min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 8px }
+.photo { flex: 0 0 calc((100% - 32px) / 3); min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 8px }
 .photo figure { display: grid; grid-template-rows: auto 1fr; height: 100%; margin: 0 }
 .photo figure > img, .photo-blank { display: block; width: 100%; aspect-ratio: 8/5; object-fit: contain; background: var(--wash) }
 .photo-blank { display: grid; place-items: center; color: var(--muted); font: 400 16px Georgia, serif }
@@ -338,7 +341,6 @@ dialog a { color: var(--accent); font-weight: 500 }
   #keys { display: none }
 }
 @media (max-width: 870px) {
-  #photos { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   #coach { top: calc(var(--header) + env(safe-area-inset-top) + 100px) }
 }
 @media (max-width: 590px) {
@@ -358,7 +360,8 @@ dialog a { color: var(--accent); font-weight: 500 }
   .camera-actions { gap: 8px }
   #shutter { min-height: 48px; min-width: 0; padding-inline: 8px; gap: 4px }
   #passport, dialog { padding: 16px }
-  #photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  #photos { justify-content: flex-start; gap: 8px }
+  .photo { flex-basis: calc((100% - 8px) / 2) }
   .photo figcaption { gap: 6px; padding: 8px }
   .chop { width: 23px; height: 23px }
 }

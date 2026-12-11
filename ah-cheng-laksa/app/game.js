@@ -299,6 +299,10 @@ async function main(){
     showPostcard(selected)
   }
 
+  const instagramShareHint='Choose Instagram in the share menu. Close it to download the postcard.'
+  function canSharePostcard(file){
+    try{return !!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{return false}
+  }
   async function refreshStory(){
     const revision=++storyRevision
     sharePostcard.disabled=true
@@ -312,7 +316,7 @@ async function main(){
       })))
       if(revision!==storyRevision) return
       storyFile=new File([blob],'pakat-mai-alor-setar-postcard.png',{type:'image/png'})
-      shareStatus.textContent=''
+      shareStatus.textContent=canSharePostcard(storyFile)?instagramShareHint:''
     }catch(error){
       if(revision!==storyRevision) return
       console.warn('Could not prepare the postcard',error)
@@ -324,14 +328,17 @@ async function main(){
   sharePostcard.onclick=async()=>{
     if(!storyFile){refreshStory();return}
     const file=storyFile
-    shareStatus.textContent=''
-    try{
-      if(navigator.share&&navigator.canShare?.({files:[file]})){
+    if(canSharePostcard(file)){
+      shareStatus.textContent=instagramShareHint
+      sharePostcard.disabled=true
+      try{
         await navigator.share({files:[file]})
         return
+      }catch{
+        // The browser reports a closed menu and an unavailable share target the same way.
+      }finally{
+        if(storyFile===file) sharePostcard.disabled=false
       }
-    }catch(error){
-      if(error.name==='AbortError') return
     }
     const download=document.createElement('a')
     const url=URL.createObjectURL(file)
@@ -339,7 +346,7 @@ async function main(){
     download.download=file.name
     download.click()
     setTimeout(()=>URL.revokeObjectURL(url),1000)
-    if(storyFile===file) shareStatus.textContent='You can share the postcard from your Downloads.'
+    if(storyFile===file) shareStatus.textContent='Use the downloaded postcard to post on Instagram.'
   }
   for(const [index,landmark] of landmarks.entries()){
     const row=document.createElement('li')
