@@ -176,9 +176,10 @@ async function main(){
   const guide=$('guide')
   const openCamera=$('open-camera'), closeCamera=$('close-camera'), postcardChoice=$('postcard-choice')
   const preview=$('postcard-preview'), previewStatus=$('preview-status')
-  const passport=$('passport'), campaign=$('campaign')
+  const passport=$('passport'), campaign=$('campaign'), quickGuide=$('quick-guide')
+  const tabList=$('passport-tabs'), passportTabs=[...tabList.children]
   const voucher=$('voucher'), phone=$('voucher-phone'), voucherStatus=$('voucher-status'), removeNumber=$('voucher-remove')
-  const paused=()=>passport.open||campaign.open
+  const paused=()=>passport.open||campaign.open||quickGuide.open
   const photos=new Map()
   const cardsById=new Map(postcards.map(card=>[card.id,card]))
   const landmarkCards=new Map(landmarks.map(landmark=>[
@@ -187,6 +188,31 @@ async function main(){
   let pickerLandmark, readyCard, previewRevision=0
   let storyRevision=0, storyFile, storyUrl
   const rows=[]
+  function selectPassportTab(selected){
+    for(const tab of passportTabs){
+      const active=tab===selected
+      tab.setAttribute('aria-selected',String(active))
+      tab.tabIndex=active?0:-1
+      $(tab.getAttribute('aria-controls')).hidden=!active
+    }
+    passport.scrollTop=0
+  }
+  tabList.onclick=event=>{
+    if(passportTabs.includes(event.target)) selectPassportTab(event.target)
+  }
+  tabList.onkeydown=event=>{
+    const index=passportTabs.indexOf(event.target)
+    const last=passportTabs.length-1
+    let next
+    if(event.key==='ArrowRight') next=index===last?0:index+1
+    else if(event.key==='ArrowLeft') next=index===0?last:index-1
+    else if(event.key==='Home') next=0
+    else if(event.key==='End') next=last
+    else return
+    event.preventDefault()
+    selectPassportTab(passportTabs[next])
+    passportTabs[next].focus()
+  }
   function updateCameraControls(){
     shutter.disabled=saving||!readyCard
     closeCamera.disabled=saving
@@ -243,9 +269,8 @@ async function main(){
     if(photos.size!==landmarks.length) return
     const revision=++storyRevision
     const status=$('story-status')
-    const download=$('download-story'), share=$('share-story'), retry=$('retry-story'), detail=$('story-preview')
-    $('story').hidden=false
-    download.hidden=share.hidden=retry.hidden=detail.hidden=true
+    const download=$('download-story'), share=$('share-story'), retry=$('retry-story'), preview=$('story-image')
+    download.hidden=share.hidden=retry.hidden=preview.hidden=true
     status.textContent='Preparing your Story…'
     storyFile=undefined
     try{
@@ -256,10 +281,10 @@ async function main(){
       if(storyUrl) URL.revokeObjectURL(storyUrl)
       storyUrl=URL.createObjectURL(blob)
       storyFile=new File([blob],download.download,{type:'image/png'})
-      $('story-image').src=download.href=storyUrl
-      download.hidden=detail.hidden=false
+      preview.src=download.href=storyUrl
+      download.hidden=preview.hidden=false
       share.hidden=!(navigator.share&&navigator.canShare?.({files:[storyFile]}))
-      status.textContent='1080 × 1920 · PNG'
+      status.textContent=''
     }catch(error){
       if(revision!==storyRevision) return
       console.warn('Could not create Instagram Story',error)
@@ -282,7 +307,7 @@ async function main(){
     const figure=document.createElement('figure')
     const blank=document.createElement('div')
     blank.className='photo-blank'
-    blank.textContent='Photo spot'
+    blank.textContent='To visit'
     blank.setAttribute('aria-hidden','true')
     const caption=document.createElement('figcaption')
     const chop=document.createElement('span')
@@ -344,7 +369,7 @@ async function main(){
   function updatePassport(){
     const complete=photos.size===landmarks.length
     $('count').textContent=`${photos.size}/${landmarks.length}`
-    voucher.hidden=!complete
+    tabList.hidden=!complete
     $('passport-status').textContent=complete
       ? 'Passport complete · 5 of 5 chops'
       : `${photos.size} of ${landmarks.length} chops collected`
@@ -524,13 +549,15 @@ async function main(){
   guide.onclick=()=>{if(guided){stopGuide();syncHud()}else if(focus) select(focus)}
   openCamera.onclick=()=>{if(active) select(active)}
   closeCamera.onclick=()=>{if(!saving){cameraOpen=false;syncHud();openCamera.focus()}}
-  for(const [button,dialog] of [[$('passport-toggle'),passport],[$('campaign-toggle'),campaign]]){
+  for(const [button,dialog] of [[$('passport-toggle'),passport],[$('guide-toggle'),quickGuide],[$('campaign-toggle'),campaign]]){
     button.onclick=()=>{
       pressed.clear()
       releaseStick()
+      if(dialog===passport) selectPassportTab($('postcards-tab'))
       dialog.showModal()
     }
   }
+  const guideSeenKey='pakat-mai-guide-seen'
 
   shutter.onclick=async()=>{
     if(!cameraOpen||!active||!readyCard||saving||distance(player,active.spot)>region) return
@@ -563,8 +590,12 @@ async function main(){
     }finally{
       saving=false
       syncHud()
-      if(completedNow && !paused()) passport.showModal()
-      else if(!cameraOpen) (nextStop?guide:openCamera).focus()
+      if(completedNow && !paused()){
+        const voucherTab=$('voucher-tab')
+        selectPassportTab(voucherTab)
+        passport.showModal()
+        voucherTab.focus({preventScroll:true})
+      }else if(!cameraOpen) (nextStop?guide:openCamera).focus()
     }
   }
 
@@ -714,7 +745,15 @@ async function main(){
     }
     renderer.render(scene,camera)
     if(dirtyMap){minimap.draw(player,yaw,path);dirtyMap=false}
-    if(rendered) loading.hidden=true
+    if(rendered && !loading.hidden){
+      loading.hidden=true
+      let guideSeen
+      try{guideSeen=localStorage.getItem(guideSeenKey)}catch{}
+      if(!guideSeen && !paused()){
+        $('guide-toggle').click()
+        try{localStorage.setItem(guideSeenKey,'1')}catch{}
+      }
+    }
     rendered=true
     requestAnimationFrame(tick)
   }

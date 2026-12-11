@@ -96,13 +96,15 @@ async function play(touch) {
       return canvas.getContext('2d').getImageData(310,250,1,1).data[3] === 255
     })
     await page.waitForFunction(() => document.querySelector('.masthead .brand-seal').naturalWidth === 768)
-    if (snapshots) await page.screenshot({path:path.join(snapshots,`${label}.png`)})
     assert.equal(await pins.count(), 5)
     assert.equal(await shutter.isVisible(), false)
     assert.equal(await page.locator('#count').textContent(), '0/5')
+    await page.locator('#quick-guide[open]').waitFor()
     await activate(page.getByRole('button',{name:'About the campaign'}))
     await page.waitForFunction(() => document.querySelector('#campaign-poster').naturalWidth > 0)
     await activate(page.getByRole('button',{name:'Close campaign panel'}))
+    await activate(page.getByRole('button',{name:'Start exploring'}))
+    if (snapshots) await page.screenshot({path:path.join(snapshots,`${label}.png`)})
     const mapBox = await page.locator('.map').boundingBox()
     const walk = async (key,dx,dy,until)=>{
       if(touch){
@@ -231,8 +233,9 @@ async function play(touch) {
     assert.ok(bridgeSightings > 0, 'Guided walk crossed a mapped bridge')
     const downloadStory=page.getByRole('link',{name:'Download PNG'})
     await page.locator('#passport[open]').waitFor()
+    assert.equal(await page.locator('#voucher').isVisible(),true)
+    await activate(page.getByRole('tab',{name:'Story',exact:true}))
     await downloadStory.waitFor()
-    await activate(page.locator('#story-preview summary'))
     const storyImage=page.locator('#story-image')
     await page.waitForFunction(()=>document.querySelector('#story-image').naturalHeight===1920)
     assert.equal(await storyImage.evaluate(img=>img.naturalWidth),1080)
@@ -246,9 +249,9 @@ async function play(touch) {
     await page.reload()
     await page.waitForFunction(() => document.querySelector('#count').textContent === '5/5')
     assert.equal(await shutter.isVisible(),false)
+    assert.equal(await page.locator('#quick-guide').isVisible(),false)
     await activate(page.locator('#passport-toggle'))
     await page.locator('#passport-status').getByText('Passport complete',{exact:false}).waitFor()
-    await downloadStory.waitFor()
     assert.equal(await page.locator('#photos figure > img').count(),5)
     assert.equal(await page.locator('#photos .chop img[src="asset/logo.png"]').count(),5)
     const gallery=await page.locator('#photos').evaluate(row=>{
@@ -256,14 +259,8 @@ async function play(touch) {
       const singleRow=cards.every((card,index)=>card.top===cards[0].top&&(!index||card.left>cards[index-1].left))
       return {singleRow,overflow:row.scrollWidth-row.clientWidth}
     })
-    assert.ok(gallery.singleRow,'The five postcards share one row')
-    assert.equal(gallery.overflow>1,touch,'Only the narrow viewport needs horizontal scrolling')
-    if(touch){
-      const row=page.locator('#photos')
-      await row.evaluate(list=>{list.scrollLeft=list.scrollWidth})
-      assert.ok(await row.evaluate(list=>list.scrollLeft>0),'The last postcard is reachable by scrolling')
-      await row.evaluate(list=>{list.scrollLeft=0})
-    }
+    assert.equal(gallery.singleRow,!touch,'The postcards wrap on a narrow viewport')
+    assert.ok(gallery.overflow<=1,'All postcards are reachable without horizontal scrolling')
     const records = await photoRecords(page)
     assert.equal(records.length,5)
     for (const photo of records) {
