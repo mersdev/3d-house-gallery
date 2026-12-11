@@ -21,7 +21,7 @@ body { margin: 0; background: #a7d5e3; overflow: hidden }
 h1, h2, h3, p { margin: 0 }
 button, a { -webkit-tap-highlight-color: transparent }
 button { font: inherit; cursor: pointer }
-button:focus-visible, a:focus-visible, input:focus-visible, #passport-postcards:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -73,12 +73,11 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
 }
 .primary:hover, #guide:hover { background: var(--accent-hover) }
 #passport-toggle { display: inline-flex; align-items: center; gap: 8px }
-.passport-icon { display: grid; place-items: center; width: 12px; height: 15px; border: 1px solid; border-radius: 2px; font-size: 9px }
-#count { padding: 3px 6px; border-radius: 3px; background: var(--selected); color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums }
+#count { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums }
 
 .mission {
   position: absolute;
-  top: calc(var(--header) + env(safe-area-inset-top) + 6px);
+  top: calc(var(--header) + env(safe-area-inset-top) + 8px);
   left: var(--gutter);
   max-width: min(calc(100% - 2 * var(--gutter)), 440px);
   display: flex;
@@ -98,23 +97,9 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
 .mission-actions { display: grid; gap: 4px; flex: none }
 .mission-actions button { white-space: nowrap }
 .mission-actions #open-camera { min-height: 40px }
-.photo-spot-icon { display: none }
-.photo-mode .mission { width: 288px; gap: 12px; padding: 8px 11px }
-.photo-mode .photo-spot-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 36px;
-  border: 1px dashed var(--line);
-  border-radius: 6px;
-  background: var(--selected);
-  color: var(--accent);
-  font-size: 20px;
-}
+.photo-mode .mission { padding: 8px 12px }
 .photo-mode .mission-actions { display: none }
-.photo-mode .mission h2 { margin-block: 1px; font-size: clamp(18px, 2vw, 22px); font-weight: 700 }
-.photo-mode #mission-label { font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase }
+.photo-mode .mission h2 { font-size: clamp(18px, 2vw, 22px) }
 .ride-mode #guide { color: var(--ink); background: var(--surface) }
 .ride-mode #guide:hover { background: var(--wash) }
 
@@ -134,10 +119,9 @@ h1 span { font-style: italic; font-weight: 400; white-space: nowrap }
   justify-content: space-between;
   align-items: center;
   gap: 4px;
-  padding: 5px 9px;
+  padding: 4px 8px;
 }
-.map-head { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase }
-.map-head > span:first-child::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--accent) }
+.map-head { font-size: 12px; font-weight: 600 }
 .north, .map-foot { color: var(--muted) }
 .map-foot { font-size: 10px }
 .map-foot a { color: inherit; white-space: nowrap }
@@ -249,6 +233,34 @@ kbd { display: inline-grid; place-items: center; background: var(--wash); border
 #flash { position: absolute; z-index: 3; inset: 0; background: white; opacity: 0; pointer-events: none; transition: opacity .16s ease-out }
 #flash.on { opacity: .3; transition: none }
 .loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--surface); padding: 24px; text-align: center; z-index: 5 }
+#coach {
+  position: absolute;
+  top: calc(var(--header) + env(safe-area-inset-top) + 8px);
+  right: var(--gutter);
+  z-index: 4;
+  width: min(320px, calc(100% - 2 * var(--gutter)));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  pointer-events: none;
+}
+#coach h2 { font-size: 14px; font-weight: 600 }
+#coach-detail { margin-top: 4px; color: var(--muted); font-size: 12px }
+#coach-close { flex: none; pointer-events: auto }
+.camera-controls #coach { position: static; width: auto; margin-bottom: 8px }
+[data-coach="map"] :is(.map, #guide),
+[data-coach="ride"] #guide,
+[data-coach="camera"] #open-camera,
+[data-coach="photo"] :is(#postcard-choice, #shutter),
+[data-coach="passport"] #passport-toggle {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 
 dialog {
   width: min(576px, calc(100% - 24px));
@@ -264,25 +276,17 @@ dialog {
 }
 dialog::backdrop { background: #2c0c0b99 }
 #passport { width: min(1060px, calc(100% - 2 * var(--gutter))) }
-#passport:has(#passport-voucher:not([hidden]), #story:not([hidden])) { width: min(620px, calc(100% - 2 * var(--gutter))) }
 .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 12px }
 .dialog-head h2 { margin-top: 4px; font: 400 clamp(26px, 4vw, 46px)/1.08 Georgia, serif; letter-spacing: -.025em }
 dialog a { color: var(--accent); font-weight: 500 }
-#passport-title, #guide-title { margin-top: 0; font-size: clamp(26px, 4vw, 36px) }
-#passport-status { margin-top: 5px; color: var(--muted); font-variant-numeric: tabular-nums }
-#passport-tabs { display: flex; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line) }
-#passport-tabs button { border-color: transparent }
-#passport-tabs [aria-selected=true] { border-color: var(--line); background: var(--wash); color: var(--accent) }
-.passport-panel { padding-top: 12px }
-.passport-panel h3 { font: 400 23px/1.2 Georgia, serif }
-#voucher { max-width: 420px }
+#passport-title, #guide-title, #voucher-title { margin-top: 0; font-size: clamp(24px, 4vw, 36px) }
+#passport-status { margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums }
+#voucher-dialog { width: min(460px, calc(100% - 24px)) }
 #voucher-help, #voucher-status { color: var(--muted) }
-#voucher-help { margin-top: 4px }
-#voucher label { display: block; margin-top: 16px; margin-bottom: 4px; font-weight: 600 }
-.voucher-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
-#voucher-phone {
-  flex: 1 0 min(100%, 160px);
-  min-width: 0;
+#voucher-help { margin-top: 12px; padding: 8px 12px; border-left: 2px solid var(--accent) }
+#voucher label { display: block; margin: 12px 0 4px; font-weight: 600 }
+#voucher input {
+  width: 100%;
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -291,18 +295,14 @@ dialog a { color: var(--accent); font-weight: 500 }
   color: var(--ink);
   font: inherit;
 }
-#voucher-phone::placeholder { color: var(--muted) }
-#voucher-status:not(:empty) { margin-top: 4px }
-#story {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 166px);
-  gap: 16px;
-  align-items: start;
-}
+#voucher input::placeholder { color: var(--muted) }
+#voucher-status:not(:empty) { margin-top: 8px }
+.voucher-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
+#passport-rewards { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line) }
+#story-title { font: 400 20px/1.2 Georgia, serif }
 #story-status:not(:empty) { margin-top: 4px; color: var(--muted) }
-.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px }
+.story-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
 .story-actions a { text-decoration: none }
-#story-image { display: block; width: min(100%, 166px); height: auto; border: 1px solid var(--line); border-radius: 8px }
 
 #photos {
   display: grid;
@@ -322,10 +322,11 @@ dialog a { color: var(--accent); font-weight: 500 }
 .photo.saved .chop { border: 0; background: white }
 .chop img { display: block; width: 124%; max-width: none; margin: -12% }
 #quick-guide { width: min(440px, calc(100% - 24px)) }
-.guide-steps { display: grid; gap: 12px; margin: 4px 0 20px; padding-left: 25px }
+.guide-steps { display: grid; gap: 12px; margin: 4px 0 16px; padding-left: 24px }
 .guide-steps li { padding-left: 4px }
 .guide-steps li::marker { color: var(--accent); font-weight: 700 }
 .guide-steps p { margin-top: 2px; color: var(--muted) }
+.guide-controls { margin: 0 0 16px; color: var(--muted) }
 .guide-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px }
 #campaign-poster { max-width: 100%; max-height: 62dvh; display: block; margin: 4px auto 12px; object-fit: contain }
 #campaign p:not(.eyebrow) { margin: 12px 0 }
@@ -336,6 +337,7 @@ dialog a { color: var(--accent); font-weight: 500 }
 }
 @media (max-width: 870px) {
   #photos { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  #coach { top: calc(var(--header) + env(safe-area-inset-top) + 100px) }
 }
 @media (max-width: 590px) {
   :root { --header: 64px }
@@ -343,7 +345,6 @@ dialog a { color: var(--accent); font-weight: 500 }
   .brand-seal { width: 40px; height: 40px }
   h1 { font-size: clamp(19px, 5vw, 25px) }
   .top-actions button { padding-inline: 8px; font-size: 12px }
-  .passport-icon { display: none }
   .mission { gap: 8px; padding: 8px }
   .mission-actions button { padding-inline: 8px }
   .map { width: 176px }
@@ -354,8 +355,6 @@ dialog a { color: var(--accent); font-weight: 500 }
   .camera-actions { gap: 4px }
   #shutter { min-height: 48px; min-width: 0; padding-inline: 8px; gap: 4px }
   #passport, dialog { padding: 16px }
-  #story { grid-template-columns: 1fr; gap: 12px }
-  #story-image { width: min(100%, 208px); justify-self: center }
   #photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
   .photo figcaption { gap: 6px; padding: 8px }
   .chop { width: 23px; height: 23px }

@@ -98,7 +98,7 @@ function buildMinimap(map,onSelect) {
     const pin=document.createElement('button')
     pin.className='pin'
     pin.type='button'
-    pin.setAttribute('aria-label',`Walk to ${landmark.name}`)
+    pin.setAttribute('aria-label',`Ride to ${landmark.name}`)
     pin.title=landmark.name
     const badge=document.createElement('span')
     badge.textContent=index+1
@@ -176,10 +176,11 @@ async function main(){
   const guide=$('guide')
   const openCamera=$('open-camera'), closeCamera=$('close-camera'), postcardChoice=$('postcard-choice')
   const preview=$('postcard-preview'), previewStatus=$('preview-status')
-  const passport=$('passport'), campaign=$('campaign'), quickGuide=$('quick-guide')
-  const tabList=$('passport-tabs'), passportTabs=[...tabList.children]
-  const voucher=$('voucher'), phone=$('voucher-phone'), voucherStatus=$('voucher-status'), removeNumber=$('voucher-remove')
-  const paused=()=>passport.open||campaign.open||quickGuide.open
+  const game=$('game'), passport=$('passport'), campaign=$('campaign'), quickGuide=$('quick-guide')
+  const coach=$('coach'), cameraControls=$('camera-controls'), voucherDialog=$('voucher-dialog')
+  const voucher=$('voucher'), nameField=$('voucher-name'), phone=$('voucher-phone')
+  const voucherStatus=$('voucher-status'), removeSignup=$('voucher-remove')
+  const paused=()=>passport.open||campaign.open||quickGuide.open||voucherDialog.open
   const photos=new Map()
   const cardsById=new Map(postcards.map(card=>[card.id,card]))
   const landmarkCards=new Map(landmarks.map(landmark=>[
@@ -188,30 +189,41 @@ async function main(){
   let pickerLandmark, readyCard, previewRevision=0
   let storyRevision=0, storyFile, storyUrl
   const rows=[]
-  function selectPassportTab(selected){
-    for(const tab of passportTabs){
-      const active=tab===selected
-      tab.setAttribute('aria-selected',String(active))
-      tab.tabIndex=active?0:-1
-      $(tab.getAttribute('aria-controls')).hidden=!active
-    }
-    passport.scrollTop=0
+  const coachSteps={
+    map:['Pick a landmark','Select a numbered pin on the city map, or use Ride there beside the landmark name.'],
+    ride:['Follow the route','The cow takes you to the gold marker. Select Dismount or move to stop.'],
+    camera:['Open the camera','Select the highlighted camera button to choose your postcard.'],
+    photo:['Earn a chop','Choose a postcard below the preview, then select Take Photo.'],
+    passport:['See your collection','Select Passport at the top. Pick another map pin when you’re ready for the next stop.']
   }
-  tabList.onclick=event=>{
-    if(passportTabs.includes(event.target)) selectPassportTab(event.target)
+  let coachedPhoto=false
+  function syncCoach(){
+    if(coach.hidden) return
+    const step=cameraOpen?'photo':guided?'ride':coachedPhoto?'passport':active?'camera':'map'
+    if(game.dataset.coach===step) return
+    game.dataset.coach=step
+    const [title,detail]=coachSteps[step]
+    $('coach-title').textContent=title
+    $('coach-detail').textContent=detail
+    const parent=step==='photo'?cameraControls:game
+    if(coach.parentElement!==parent) parent.prepend(coach)
   }
-  tabList.onkeydown=event=>{
-    const index=passportTabs.indexOf(event.target)
-    const last=passportTabs.length-1
-    let next
-    if(event.key==='ArrowRight') next=index===last?0:index+1
-    else if(event.key==='ArrowLeft') next=index===0?last:index-1
-    else if(event.key==='Home') next=0
-    else if(event.key==='End') next=last
-    else return
-    event.preventDefault()
-    selectPassportTab(passportTabs[next])
-    passportTabs[next].focus()
+  function hideCoach(){
+    coach.hidden=true
+    delete game.dataset.coach
+  }
+  $('coach-start').onclick=()=>{
+    quickGuide.close()
+    coachedPhoto=false
+    coach.hidden=false
+    syncCoach()
+    const target=cameraOpen?postcardChoice.querySelector('[aria-pressed=true]'):guide.hidden?openCamera:guide
+    target?.focus({preventScroll:true})
+  }
+  $('coach-close').onclick=()=>{
+    hideCoach()
+    const target=cameraOpen?postcardChoice.querySelector('[aria-pressed=true]'):$('guide-toggle')
+    target?.focus({preventScroll:true})
   }
   function updateCameraControls(){
     shutter.disabled=saving||!readyCard
@@ -269,8 +281,8 @@ async function main(){
     if(photos.size!==landmarks.length) return
     const revision=++storyRevision
     const status=$('story-status')
-    const download=$('download-story'), share=$('share-story'), retry=$('retry-story'), preview=$('story-image')
-    download.hidden=share.hidden=retry.hidden=preview.hidden=true
+    const download=$('download-story'), share=$('share-story'), retry=$('retry-story')
+    download.hidden=share.hidden=retry.hidden=true
     status.textContent='Preparing your Story…'
     storyFile=undefined
     try{
@@ -281,8 +293,8 @@ async function main(){
       if(storyUrl) URL.revokeObjectURL(storyUrl)
       storyUrl=URL.createObjectURL(blob)
       storyFile=new File([blob],download.download,{type:'image/png'})
-      preview.src=download.href=storyUrl
-      download.hidden=preview.hidden=false
+      download.href=storyUrl
+      download.hidden=false
       share.hidden=!(navigator.share&&navigator.canShare?.({files:[storyFile]}))
       status.textContent=''
     }catch(error){
@@ -325,51 +337,63 @@ async function main(){
   }
 
   const minimap=buildMinimap(map,select)
-  const voucherKey='pakat-mai-beta-voucher-phone'
+  const voucherKey='pakat-mai-prototype-voucher-signup'
   try {
-    phone.value=localStorage.getItem(voucherKey)||''
-    if(phone.value){
-      removeNumber.hidden=false
-      voucherStatus.textContent='Test number saved.'
+    const saved=JSON.parse(localStorage.getItem(voucherKey)||'null')
+    if(typeof saved?.name==='string' && typeof saved.phone==='string'){
+      nameField.value=saved.name
+      phone.value=saved.phone
+      removeSignup.hidden=false
+      voucherStatus.textContent='Test signup saved on this device.'
     }
   }catch{
-    voucherStatus.textContent='This browser could not read a saved test number.'
+    voucherStatus.textContent='This browser could not read your test signup.'
   }
+  nameField.oninput=()=>nameField.setCustomValidity('')
   phone.oninput=()=>phone.setCustomValidity('')
   voucher.onsubmit=event=>{
     event.preventDefault()
     if(photos.size!==landmarks.length) return
+    const name=nameField.value.trim()
+    if(!name){
+      nameField.setCustomValidity('Enter a sample name.')
+      nameField.reportValidity()
+      return
+    }
     const number=phone.value.replace(/[\s().-]/g,'').replace(/^(?:\+?60|0)(?=1)/,'+60')
     if(!/^\+601\d{8,9}$/.test(number)){
-      phone.setCustomValidity('Enter a Malaysian mobile number, such as 012 345 6789.')
+      phone.setCustomValidity('Enter a sample Malaysian mobile number, such as 012 000 0000.')
       phone.reportValidity()
       return
     }
     try {
-      localStorage.setItem(voucherKey,number)
+      localStorage.setItem(voucherKey,JSON.stringify({name,phone:number}))
+      nameField.value=name
       phone.value=number
-      removeNumber.hidden=false
-      voucherStatus.textContent='Test number saved.'
+      removeSignup.hidden=false
+      voucherStatus.textContent='Test signup saved on this device.'
     }catch{
-      voucherStatus.textContent='This browser could not save the test number.'
+      voucherStatus.textContent='This browser could not save the test signup.'
     }
   }
-  removeNumber.onclick=()=>{
+  removeSignup.onclick=()=>{
     try {
       localStorage.removeItem(voucherKey)
+      nameField.value=''
       phone.value=''
+      nameField.setCustomValidity('')
       phone.setCustomValidity('')
-      removeNumber.hidden=true
-      voucherStatus.textContent='Test number removed.'
-      phone.focus()
+      removeSignup.hidden=true
+      voucherStatus.textContent='Test signup cleared.'
+      nameField.focus()
     }catch{
-      voucherStatus.textContent='This browser could not remove the test number.'
+      voucherStatus.textContent='This browser could not clear the test signup.'
     }
   }
   function updatePassport(){
     const complete=photos.size===landmarks.length
     $('count').textContent=`${photos.size}/${landmarks.length}`
-    tabList.hidden=!complete
+    $('passport-rewards').hidden=!complete
     $('passport-status').textContent=complete
       ? 'Passport complete · 5 of 5 chops'
       : `${photos.size} of ${landmarks.length} chops collected`
@@ -447,6 +471,7 @@ async function main(){
       cameraOpen=false
       if(active&&!guided&&!paused()) startCamera(active)
     }
+    syncCoach()
     const upcoming=!guided&&!cameraOpen&&nextStop!==active&&nextStop
     focus=guided || upcoming || active || landmarks.reduce((a,b)=>distance(player,a.spot)<distance(player,b.spot)?a:b)
     const done=active&&photos.has(active.id)
@@ -549,13 +574,17 @@ async function main(){
   guide.onclick=()=>{if(guided){stopGuide();syncHud()}else if(focus) select(focus)}
   openCamera.onclick=()=>{if(active) select(active)}
   closeCamera.onclick=()=>{if(!saving){cameraOpen=false;syncHud();openCamera.focus()}}
-  for(const [button,dialog] of [[$('passport-toggle'),passport],[$('guide-toggle'),quickGuide],[$('campaign-toggle'),campaign]]){
+  for(const [button,dialog] of [[$('passport-toggle'),passport],[$('guide-toggle'),quickGuide],[$('campaign-toggle'),campaign],[$('voucher-toggle'),voucherDialog]]){
     button.onclick=()=>{
       pressed.clear()
       releaseStick()
-      if(dialog===passport) selectPassportTab($('postcards-tab'))
+      if(dialog===passport) hideCoach()
       dialog.showModal()
     }
+  }
+  $('voucher-postcards').onclick=()=>{
+    voucherDialog.close()
+    if(!passport.open) passport.showModal()
   }
   const guideSeenKey='pakat-mai-guide-seen'
 
@@ -579,6 +608,7 @@ async function main(){
       photos.set(landmark.id,photo)
       updatePassport()
       completedNow=earned&&photos.size===landmarks.length
+      if(earned && !coach.hidden) coachedPhoto=true
       refreshStory()
       cameraOpen=false
       const position=landmarks.indexOf(landmark)
@@ -591,10 +621,9 @@ async function main(){
       saving=false
       syncHud()
       if(completedNow && !paused()){
-        const voucherTab=$('voucher-tab')
-        selectPassportTab(voucherTab)
-        passport.showModal()
-        voucherTab.focus({preventScroll:true})
+        hideCoach()
+        say('')
+        voucherDialog.showModal()
       }else if(!cameraOpen) (nextStop?guide:openCamera).focus()
     }
   }

@@ -103,7 +103,9 @@ async function play(touch) {
     await activate(page.getByRole('button',{name:'About the campaign'}))
     await page.waitForFunction(() => document.querySelector('#campaign-poster').naturalWidth > 0)
     await activate(page.getByRole('button',{name:'Close campaign panel'}))
-    await activate(page.getByRole('button',{name:'Start exploring'}))
+    await activate(page.getByRole('button',{name:'Try the controls'}))
+    assert.equal(await page.locator('#game').getAttribute('data-coach'),'map')
+    assert.equal(await page.locator('#passport-rewards').getAttribute('hidden'),'')
     if (snapshots) await page.screenshot({path:path.join(snapshots,`${label}.png`)})
     const mapBox = await page.locator('.map').boundingBox()
     const walk = async (key,dx,dy,until)=>{
@@ -232,13 +234,21 @@ async function play(touch) {
     }
     assert.ok(bridgeSightings > 0, 'Guided walk crossed a mapped bridge')
     const downloadStory=page.getByRole('link',{name:'Download PNG'})
+    await page.locator('#voucher-dialog[open]').waitFor()
+    await page.locator('#voucher-name').fill('Aina Test')
+    await page.locator('#voucher-phone').fill('012 000 0000')
+    await activate(page.getByRole('button',{name:'Save test signup'}))
+    assert.equal(await page.locator('#voucher-status').textContent(),'Test signup saved on this device.')
+    await activate(page.getByRole('button',{name:'Clear test signup'}))
+    await activate(page.getByRole('button',{name:'View postcards'}))
     await page.locator('#passport[open]').waitFor()
-    assert.equal(await page.locator('#voucher').isVisible(),true)
-    await activate(page.getByRole('tab',{name:'Story',exact:true}))
     await downloadStory.waitFor()
-    const storyImage=page.locator('#story-image')
-    await page.waitForFunction(()=>document.querySelector('#story-image').naturalHeight===1920)
-    assert.equal(await storyImage.evaluate(img=>img.naturalWidth),1080)
+    assert.deepEqual(await downloadStory.evaluate(async link=>{
+      const image=await createImageBitmap(await (await fetch(link.href)).blob())
+      const dimensions=[image.width,image.height]
+      image.close()
+      return dimensions
+    }),[1080,1920])
     if(!touch){
       const download=page.waitForEvent('download')
       await downloadStory.click()

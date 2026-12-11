@@ -19,12 +19,11 @@
       </div>
       <div class="top-actions">
         <button id="guide-toggle" class="quiet" type="button">Guide</button>
-        <button id="passport-toggle" class="quiet" type="button"><span class="passport-icon" aria-hidden="true">✦</span> Passport <strong id="count">0/5</strong></button>
+        <button id="passport-toggle" class="quiet" type="button">Passport <span id="count">0/5</span></button>
       </div>
     </header>
 
     <section class="mission" aria-labelledby="mission-name">
-      <span class="photo-spot-icon" aria-hidden="true">✦</span>
       <div class="mission-copy">
         <p id="mission-label">Nearby landmark</p>
         <h2 id="mission-name">Menara Alor Setar</h2>
@@ -64,6 +63,13 @@
     </div>
     <div id="joystick" aria-label="Drag to move" role="group"><div id="stick"></div></div>
     <p id="notice" role="status"></p>
+    <aside id="coach" aria-label="Control tips" hidden>
+      <div aria-live="polite" aria-atomic="true">
+        <h2 id="coach-title"></h2>
+        <p id="coach-detail"></p>
+      </div>
+      <button id="coach-close" class="close" type="button" aria-label="Hide control tips">×</button>
+    </aside>
 
     <div class="loading" id="loading"><img class="brand-seal" src="asset/logo.png" alt="Ah Cheng Laksa" width="768" height="768"><p>Getting the streets ready…</p></div>
 
@@ -75,54 +81,56 @@
         </div>
         <form method="dialog"><button class="close" aria-label="Close passport">×</button></form>
       </div>
-      <div id="passport-tabs" role="tablist" aria-label="Photo passport" hidden>
-        <button class="quiet" id="postcards-tab" type="button" role="tab" aria-selected="true" aria-controls="passport-postcards">Postcards</button>
-        <button class="quiet" id="voucher-tab" type="button" role="tab" aria-selected="false" aria-controls="passport-voucher" tabindex="-1">Voucher</button>
-        <button class="quiet" id="story-tab" type="button" role="tab" aria-selected="false" aria-controls="story" tabindex="-1">Story</button>
-      </div>
-      <section class="passport-panel" id="passport-postcards" role="tabpanel" aria-labelledby="postcards-tab" tabindex="0">
-        <ol id="photos" aria-label="Landmark postcards"></ol>
-      </section>
-      <section class="passport-panel" id="passport-voucher" role="tabpanel" aria-labelledby="voucher-tab" hidden>
-        <form id="voucher" method="dialog" aria-labelledby="voucher-title">
-          <h3 id="voucher-title">Voucher signup (beta)</h3>
-          <p id="voucher-help">Your test number stays in this browser.</p>
-          <label for="voucher-phone">Malaysian mobile number</label>
-          <div class="voucher-fields">
-            <input id="voucher-phone" type="tel" autocomplete="tel" placeholder="012 345 6789" aria-describedby="voucher-help" maxlength="30" required>
-            <button class="primary" type="submit">Save test number</button>
-            <button id="voucher-remove" class="quiet" type="button" hidden>Remove number</button>
-          </div>
-          <p id="voucher-status" role="status"></p>
-        </form>
-      </section>
-      <section class="passport-panel" id="story" role="tabpanel" aria-labelledby="story-tab" hidden>
+      <ol id="photos" aria-label="Landmark postcards"></ol>
+      <section id="passport-rewards" aria-labelledby="story-title" hidden>
         <div>
-          <h3 id="story-title">Your Instagram Story</h3>
+          <h3 id="story-title">Instagram Story</h3>
           <p id="story-status" role="status"></p>
-          <div class="story-actions">
-            <a id="download-story" class="primary" download="pakat-mai-alor-setar-story.png" hidden>Download PNG</a>
-            <button id="share-story" class="quiet" type="button" hidden>Share image</button>
-            <button id="retry-story" class="quiet" type="button" hidden>Try again</button>
-          </div>
         </div>
-        <img id="story-image" width="1080" height="1920" alt="Pakat Mai Alor Setar Story with your five saved postcards" hidden>
+        <div class="story-actions">
+          <a id="download-story" class="primary" download="pakat-mai-alor-setar-story.png" hidden>Download PNG</a>
+          <button id="share-story" class="quiet" type="button" hidden>Share image</button>
+          <button id="retry-story" class="quiet" type="button" hidden>Try again</button>
+          <button id="voucher-toggle" class="quiet" type="button">Voucher signup</button>
+        </div>
       </section>
+    </dialog>
+
+    <dialog id="voucher-dialog" aria-labelledby="voucher-title">
+      <div class="dialog-head">
+        <h2 id="voucher-title">Thanks for exploring Alor Setar</h2>
+        <form method="dialog"><button class="close" aria-label="Close voucher signup">×</button></form>
+      </div>
+      <p>You collected all five chops. Try the signup we’d use to send your voucher.</p>
+      <p id="voucher-help"><strong>Prototype only.</strong> Don’t enter your real name or phone number. Sample details stay in this browser.</p>
+      <form id="voucher" method="dialog" aria-label="Prototype voucher signup" autocomplete="off">
+        <label for="voucher-name">Name</label>
+        <input id="voucher-name" type="text" placeholder="Aina Test" aria-describedby="voucher-help" maxlength="80" required>
+        <label for="voucher-phone">Malaysian mobile number</label>
+        <input id="voucher-phone" type="tel" placeholder="012 000 0000" aria-describedby="voucher-help" maxlength="30" required>
+        <div class="voucher-actions">
+          <button class="primary" type="submit">Save test signup</button>
+          <button id="voucher-postcards" class="quiet" type="button">View postcards</button>
+          <button id="voucher-remove" class="quiet" type="button" hidden>Clear test signup</button>
+        </div>
+        <p id="voucher-status" role="status"></p>
+      </form>
     </dialog>
 
     <dialog id="quick-guide" aria-labelledby="guide-title">
       <div class="dialog-head">
         <h2 id="guide-title">How to play</h2>
-        <form id="close-guide" method="dialog"><button class="close" aria-label="Close guide">×</button></form>
+        <form method="dialog"><button class="close" aria-label="Close guide">×</button></form>
       </div>
       <ol class="guide-steps">
-        <li><strong>Pick a landmark</strong><p>Tap a map pin to ride there, or use the arrow keys, WASD, or the joystick to walk. Drag the view to look around.</p></li>
+        <li><strong>Pick a landmark</strong><p>Tap a numbered map pin or select Ride there. The cow follows the route for you. Select Dismount or move to stop the ride.</p></li>
         <li><strong>Take a postcard</strong><p>At the gold marker, choose a postcard and tap Take Photo to earn a chop.</p></li>
-        <li><strong>Complete your passport</strong><p>Collect all five chops to unlock the beta voucher signup and your Instagram Story.</p></li>
+        <li><strong>Complete your passport</strong><p>Open Passport to see your postcards. Five chops let you save an Instagram Story and try the voucher signup.</p></li>
       </ol>
+      <p class="guide-controls">Walk with the joystick, arrow keys or WASD. Drag the view to look around.</p>
       <div class="guide-actions">
         <button id="campaign-toggle" class="quiet" type="button">About the campaign</button>
-        <button class="primary" type="submit" form="close-guide" autofocus>Start exploring</button>
+        <button id="coach-start" class="primary" type="button" autofocus>Try the controls</button>
       </div>
     </dialog>
 
