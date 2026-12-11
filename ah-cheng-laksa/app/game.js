@@ -55,6 +55,7 @@ function say(message,wait=3200) {
 
 function buildMinimap(map,onSelect) {
   const canvas=$('mini'), context=canvas.getContext('2d')
+  const routeColor=getComputedStyle(canvas).getPropertyValue('--accent-dark').trim()
   const backdrop=document.createElement('canvas')
   backdrop.width=canvas.width=620
   backdrop.height=canvas.height=500
@@ -108,7 +109,7 @@ function buildMinimap(map,onSelect) {
   })
   function draw(player,heading,route){
     context.drawImage(backdrop,0,0)
-    if(route.length) stroke(context,[player,...route],'#923b36',4.5)
+    if(route.length) stroke(context,[player,...route],routeColor,4.5)
     context.save()
     context.translate(...project(player))
     context.rotate(Math.PI-heading)
